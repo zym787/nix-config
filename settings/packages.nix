@@ -10,6 +10,7 @@
     curl
     bash-completion
     firefox
+    chromium
   ];
 
   # 日常与文件管理
@@ -54,6 +55,8 @@
     gnumake
     gcc-arm-embedded
     alejandra
+    python313
+    nodejs
   ];
 
   # 办公/文档
@@ -97,6 +100,7 @@
     gnupg
     glow
     bat
+    uv
   ];
 
   # 音乐/媒体/逻辑电路
