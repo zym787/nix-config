@@ -1,7 +1,7 @@
 # Agent 指引
 
 > 修改配置前先读本文件、`doc/ARCHITECTURE.md` 和 `doc/UPGRADE.md`。
-> 当前分支：`refactor/modular-architecture`；该分支等待用户确认后再合并到 `main`。
+> 当前分支：`main`（模块化重构已合并；后续实验请新建分支）。
 
 ## 当前状态
 
