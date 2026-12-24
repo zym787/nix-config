@@ -66,6 +66,7 @@
     # evince
     wpsoffice-cn
     libreoffice
+    folio
   ];
 
   # AI 客户端
