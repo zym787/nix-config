@@ -8,26 +8,32 @@
 
 | 会话 | 默认 | 说明 |
 | :--- | :---: | :--- |
-| **Niri + DMS** | ✅ | 默认桌面，GDM 登录；Niri 负责窗口管理，DMS 提供 shell |
+| **Niri + DMS** | ✅ | 默认桌面，DMS Greeter 登录；Niri 负责窗口管理，DMS 提供 shell |
 | **Steam** | ✅ | gamescope + Steam Big Picture 游戏会话 |
 | GNOME | ⬜ | `modules.desktop.gnome.enable` + `modules.home.desktop.gnome.enable` |
 | KDE Plasma | ⬜ | `modules.desktop.kde.enable` |
 | Hyprland | ⬜ | `modules.desktop.hyprland.enable` + `modules.home.desktop.hyprland.enable` |
 
-显示管理器：**GDM**；默认会话：**Niri**；Steam 作为第二个会话保留。
+显示管理器：**DMS Greeter**（greetd + dux-greeter，Niri compositor）；默认会话：**Niri**；Steam 作为第二个会话保留。
 
 系统开关在 `hosts/e490/default.nix`：
 
 ```nix
 modules = {
   desktop = {
-    gdm.enable = true;
+    dms-greeter.enable = true;
     niri.enable = true;
     libinput.enable = true;
   };
   gaming.steam.enable = true;
   ...
 };
+```
+
+主机入口还配置 DMS Greeter 的主题同步来源：
+
+```nix
+programs.dms-greeter.configHome = "/home/drinkto";
 ```
 
 用户配置在 `users/drinkto/default.nix`：
@@ -42,7 +48,8 @@ programs.dank-material-shell.enable = true;
 | 配置 | 位置 |
 | :--- | :--- |
 | Niri 系统开关 | `modules/nixos/desktop/niri.nix` |
-| GDM 开关 | `modules/nixos/desktop/gdm.nix` |
+| DMS Greeter 开关 | `modules/nixos/desktop/dms-greeter.nix` |
+| DMS Greeter 输入 | `flake.nix` 的 `dank-greeter`（固定 rev，见 `doc/WORKAROUNDS.md` WA-007） |
 | Niri 用户配置/键位 | `modules/home/desktop/niri.nix` |
 | DMS 模块与开关 | `users/drinkto/default.nix`、`flake.nix` 的 `dms` input |
 | 通用 GTK/光标外观 | `modules/home/base/appearance.nix`、`settings/theme.nix` |
@@ -70,7 +77,7 @@ programs.dank-material-shell.enable = true;
    nixos-rebuild build --flake .#e490
    sudo nixos-rebuild switch --flake .#e490
    ```
-5. 注销，在 GDM 会话菜单中选择目标桌面。
+5. 注销，在 DMS Greeter 登录界面选择目标桌面（greeter 会记住上次选择）。
 
 Niri + DMS 和 Steam 默认启用，不需要额外操作。
 
@@ -79,7 +86,7 @@ Niri + DMS 和 Steam 默认启用，不需要额外操作。
 - 恢复 `hosts/e490/default.nix`、`users/drinkto/default.nix` 的开关；
 - 恢复 `services.displayManager.defaultSession = "niri"`；
 - 重新 build/switch；
-- 如果桌面无法登录，可在 GDM 选择 Steam（临时可用会话），或按
+- 如果桌面无法登录，可在 DMS Greeter 选择 Steam（临时可用会话），或按
   `Ctrl+Alt+F2` 进 TTY 修复配置。
 
 ## 相关文档

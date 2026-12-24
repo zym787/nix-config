@@ -10,7 +10,7 @@
     ./base/systemd.nix
 
     ./desktop/niri.nix
-    ./desktop/gdm.nix
+    ./desktop/dms-greeter.nix
     ./desktop/gnome.nix
     ./desktop/kde.nix
     ./desktop/hyprland.nix

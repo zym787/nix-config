@@ -31,7 +31,7 @@
 ├── modules/
 │   ├── nixos/                    # 系统级模块，modules/nixos/default.nix 显式 imports
 │   │   ├── base/                 # always-on：core/network/audio/fonts/packages/systemd
-│   │   ├── desktop/              # niri/gdm/gnome/kde/hyprland/libinput
+│   │   ├── desktop/              # niri/dms-greeter/gnome/kde/hyprland/libinput
 │   │   ├── gaming.nix            # Steam + GameMode + MangoHud + gamescope 组合
 │   │   ├── network/              # proxy（多后端）、localsend
 │   │   ├── input/fcitx5.nix      # fcitx5 + Rime
@@ -113,7 +113,7 @@ config = lib.mkIf cfg.enable {
 # hosts/e490/default.nix
 modules = {
   desktop = {
-    gdm.enable = true;
+    dms-greeter.enable = true;
     niri.enable = true;
     libinput.enable = true;
   };
@@ -199,7 +199,7 @@ nixos-rebuild build --flake .#e490
 `nix flake check` 包含：
 
 - `formatting`：alejandra 格式；
-- `eval-tests`：hostName、默认 Niri、GDM、代理默认、stateVersion、DMS 等不变量；
+- `eval-tests`：hostName、默认 Niri、DMS Greeter/greetd、代理默认、stateVersion、DMS 等不变量；
 - `niri-config`：生成的 Niri 配置通过 `niri validate`；
 - `statix`/`deadnix`：Nix 静态检查。
 

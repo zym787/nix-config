@@ -17,10 +17,10 @@ in {
   # 状态版本属于主机自身，不从全局 settings 继承。
   system.stateVersion = "25.05";
 
-  # 系统功能开关：当前保持 Niri + GDM + Steam 的行为。
+  # 系统功能开关：当前保持 Niri + DMS Greeter + Steam 的行为。
   modules = {
     desktop = {
-      gdm.enable = true;
+      dms-greeter.enable = true;
       niri.enable = true;
       libinput.enable = true;
     };
@@ -42,6 +42,9 @@ in {
       appimage.enable = true;
     };
   };
+
+  # DMS Greeter 从该用户目录同步 DMS 主题、壁纸和会话配置到登录界面。
+  programs.dms-greeter.configHome = "/home/drinkto";
 
   # 系统级 zsh；用户的 .zshrc/插件由 Home Manager 管理。
   programs.zsh.enable = true;

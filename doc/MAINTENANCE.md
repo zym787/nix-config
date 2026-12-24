@@ -12,7 +12,7 @@
 | :--- | :--- |
 | 主机 | `e490`（Lenovo E490，i7-8565U，24G 内存） |
 | 用户 | `drinkto` |
-| 桌面 | Niri + DMS + GDM + Steam 会话；GNOME/KDE/Hyprland 通过 enable 开关启用 |
+| 桌面 | Niri + DMS + DMS Greeter + Steam 会话；GNOME/KDE/Hyprland 通过 enable 开关启用 |
 | 引导 | systemd-boot，保留 10 个代际 |
 | 文件系统 | Btrfs：`root` / `home` / `nix` 子卷，zstd |
 | 蓝牙 | Realtek RTL8822BE，BlueZ + `bluetoothctl` |
@@ -132,7 +132,7 @@ nix eval --raw .#homeConfigurations.e490.activationPackage.drvPath
 
 - 评估所有 `nixosConfigurations` / `homeConfigurations`；
 - `formatting`：alejandra 格式检查；
-- `eval-tests`：默认会话、GDM、代理默认、stateVersion、DMS 等配置不变量；
+- `eval-tests`：默认会话、DMS Greeter/greetd、代理默认、stateVersion、DMS 等配置不变量；
 - `niri-config`：生成的 Niri 配置通过 `niri validate`；
 - `statix` / `deadnix`：Nix 静态检查；
 - 不 build 完整系统闭包，不部署、不绑定具体主机。
@@ -572,8 +572,8 @@ powerprofilesctl set balanced
 ### 5.6 Wayland / 触摸板 / 输入延迟
 
 当前实际会话是 **Niri Wayland**（`niri` + DMS），不是 X11。
-`services.xserver.enable` 用于 GDM/XWayland 兼容；Niri 通过 `xwayland-satellite`
-自动集成 XWayland，不需要手写 `DISPLAY`。
+`services.xserver.enable` 用于 XWayland/X11 兼容；Niri 通过 `xwayland-satellite`
+自动集成 XWayland，不需要手写 `DISPLAY`；DMS Greeter 本身运行在 Wayland 的 Niri 下。
 
 输入法：
 
@@ -721,7 +721,7 @@ cat /sys/class/drm/card0/device/pp_power_profile_mode
 Steam/gamescope：
 
 - 已启用 NixOS 自带的专用 **Steam gamescope 会话**：
-  - GDM 登录界面多一个 “Steam” 会话；
+  - DMS Greeter 登录界面多一个 “Steam” 会话；
   - 进入后是 gamescope + Steam Big Picture；
   - 日常使用 Niri，工作和游戏环境分离。
 - 首次使用先在 Niri 里完成 Steam 登录、Steam Play/Proton、下载、
@@ -890,7 +890,7 @@ Starship：
 当前默认：
 
 ```text
-Niri + DMS（GDM 默认会话）
+Niri + DMS（DMS Greeter 登录界面）
 Steam（gamescope + Big Picture）
 ```
 
@@ -898,10 +898,20 @@ GNOME、KDE、Hyprland 默认关闭，通过系统/用户层 enable 开关控制
 
 - 系统开关：`hosts/e490/default.nix` 的 `modules.desktop.*.enable`
 - 用户开关：`users/drinkto/default.nix` 的 `modules.home.desktop.*.enable`
-- 系统模块：`modules/nixos/desktop/{niri,gdm,gnome,kde,hyprland,libinput}.nix`
+- 系统模块：`modules/nixos/desktop/{niri,dms-greeter,gnome,kde,hyprland,libinput}.nix`
 - 用户模块：`modules/home/desktop/{niri,gnome,hyprland}.nix`
 - 通用外观：`modules/home/base/appearance.nix`、`settings/theme.nix`
 - DMS：`users/drinkto/default.nix` 的 `programs.dank-material-shell`
+- DMS Greeter：`modules/nixos/desktop/dms-greeter.nix`（greetd + `programs.dms-greeter`，
+  compositor 为 Niri）；`hosts/e490/default.nix` 的 `programs.dms-greeter.configHome =
+  "/home/drinkto"` 在 greetd 启动前同步 DMS 主题、壁纸和设置。
+
+检查显示管理器：
+
+```bash
+systemctl status greetd --no-pager
+journalctl -b -u greetd --no-pager
+```
 
 切换步骤：
 
@@ -909,7 +919,7 @@ GNOME、KDE、Hyprland 默认关闭，通过系统/用户层 enable 开关控制
 nix flake check --show-trace
 nixos-rebuild build --flake .#e490
 sudo nixos-rebuild switch --flake .#e490
-# 注销后在 GDM 会话菜单选择
+# 注销后在 DMS Greeter 会话菜单选择
 niri validate -c ~/.config/niri/config.kdl
 ```
 
@@ -922,7 +932,7 @@ niri validate -c ~/.config/niri/config.kdl
 - [Hyprland](desktops/hyprland.md)
 - [Steam](desktops/steam.md)
 
-不要在运行时同时启动多个 compositor；切换桌面统一走注销/GDM。
+不要在运行时同时启动多个 compositor；切换桌面统一走注销/DMS Greeter。
 
 ---
 

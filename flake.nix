@@ -20,6 +20,13 @@
       url = "git+https://github.com/duxlabs-dev/dux-shell?rev=5b54dafa61400c839cf62aad2baeff3cf7438bdd";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # DMS Greeter / dux-greeter：与 Niri + DMS 配套的 greetd 登录界面。
+    # 固定 revision 的原因和移除条件见 doc/WORKAROUNDS.md WA-007。
+    dank-greeter = {
+      url = "git+https://github.com/duxlabs-dev/dux-greeter?rev=ce1cd4a3574a953670a843cc2be93e3466b01700";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = {
@@ -70,7 +77,7 @@
     configs = nixpkgs.lib.genAttrs hostNames mkHost;
 
     # 独立 Home Manager 输出：方便只改用户层时单独 switch。
-    # 系统级 Niri/GDM/portal 等仍需 nixos-rebuild。
+    # 系统级 Niri/DMS Greeter/portal 等仍需 nixos-rebuild。
     mkHome = _host:
       home-manager.lib.homeManagerConfiguration {
         pkgs = homePkgs;
@@ -100,8 +107,16 @@
         ok = !e490.services.desktopManager.gnome.enable;
       }
       {
-        name = "gdm-enabled";
-        ok = e490.services.displayManager.gdm.enable;
+        name = "gdm-disabled";
+        ok = !e490.services.displayManager.gdm.enable;
+      }
+      {
+        name = "dms-greeter-enabled";
+        ok = e490.programs.dms-greeter.enable && e490.services.greetd.enable;
+      }
+      {
+        name = "dms-greeter-compositor=niri";
+        ok = e490.programs.dms-greeter.compositor.name == "niri";
       }
       {
         name = "system-stateVersion";

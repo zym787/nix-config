@@ -1,15 +1,15 @@
 # KDE Plasma（可选）
 
-KDE Plasma 当前**默认关闭**。默认桌面是 Niri + DMS；GDM 作为显示管理器，
+KDE Plasma 当前**默认关闭**。默认桌面是 Niri + DMS；DMS Greeter 作为显示管理器，
 默认会话指向 Niri。KDE 通过 `modules.desktop.kde.enable` 开关启用。
 
 ## 当前状态
 
 - 桌面：KDE Plasma 6（可选）
-- 显示管理器：GDM
+- 显示管理器：DMS Greeter（greetd + dux-greeter）
 - 默认会话：Niri（`defaultSession = "niri"`）
 - KDE 系统级开关在 `modules/nixos/desktop/kde.nix`，默认关闭
-- KDE 与 Steam 都可以在 GDM 选择；当前只默认启用 Niri + Steam
+- KDE 与 Steam 都可以在 DMS Greeter 选择；当前只默认启用 Niri + Steam
 
 ## 启用 KDE
 
@@ -39,31 +39,30 @@ sudo nixos-rebuild build --flake .#e490
 sudo nixos-rebuild switch --flake .#e490
 ```
 
-注销，在 GDM 选择 **Plasma**。
+注销，在 DMS Greeter 选择 **Plasma**。
 
 > 不建议同时启用 KDE 和 GNOME。两者会争抢 SSH askpass/portal；
 > 同时启用多个桌面时也会增加 portal、keyring 和闭包冲突。
 
 ### 可选：KDE 使用 SDDM
 
-GDM 可以启动 Plasma，因此不需要为了 KDE 切换显示管理器。如果确实想用
+DMS Greeter 可以启动 Plasma，因此不需要为了 KDE 切换显示管理器。如果确实想用
 SDDM 的主题/登录界面：
 
 ```nix
 # hosts/e490/default.nix
-modules.desktop.gdm.enable = false;
+modules.desktop.dms-greeter.enable = false;
 
-# 二选一：直接启用 SDDM
 services.displayManager.sddm.enable = true;
 services.displayManager.defaultSession = "plasma";
 ```
 
-两个显示管理器只能启用一个。
+两个显示管理器只能启用一个（`dms-greeter` 模块内已有互斥断言）。
 
 ## 相关配置
 
 ```text
-modules/nixos/desktop/             Niri / GDM / KDE / libinput
+modules/nixos/desktop/             Niri / DMS Greeter / KDE / libinput
 modules/nixos/base/audio.nix       PipeWire
 modules/nixos/input/fcitx5.nix     fcitx5 + Rime
 modules/home/desktop/niri.nix      Niri + DMS 用户配置
@@ -82,9 +81,9 @@ KDE 运行时设置由 KDE 自己保存：
 
 ## X11 / Wayland
 
-`services.xserver.enable = true` 仍然保留，主要用于 GDM/XWayland 和需要 X11
-的兼容应用。登录时如果 GDM 显示 X11 选项，可以用 **Plasma (X11)** 做兼容性
-排查；日常使用 Wayland。
+`services.xserver.enable = true` 仍然保留，主要用于 XWayland 和需要 X11 的兼容
+应用。登录时如果会话列表显示 X11 选项，可以用 **Plasma (X11)** 做兼容性排查；
+日常使用 Wayland。
 
 ## 输入设备
 
@@ -99,7 +98,7 @@ Niri 默认会话下则使用 `modules/home/desktop/niri.nix` 的输入配置。
 
 ## 关闭 KDE
 
-1. 注销到 GDM；
+1. 注销到 DMS Greeter；
 2. 选择 Niri 或 Steam；
 3. 在 `hosts/e490/default.nix` 设置 `modules.desktop.kde.enable = false;`，
    恢复 `modules.desktop.niri.enable = true;` 和 `defaultSession = "niri"`；
@@ -115,8 +114,8 @@ KDE 用户数据不会自动删除。
 echo "$XDG_SESSION_TYPE"
 echo "$XDG_CURRENT_DESKTOP"
 journalctl -b -u display-manager --no-pager
-journalctl --user -b | grep -i -E 'kwin|plasma|gdm'
+journalctl --user -b | grep -i -E 'kwin|plasma|greetd'
 cat ~/.config/kcminputrc
 ```
 
-如果 KDE 登录失败，GDM 选择 Niri/Steam，或按 `Ctrl+Alt+F2` 进 TTY 修复。
+如果 KDE 登录失败，在 DMS Greeter 选择 Niri/Steam，或按 `Ctrl+Alt+F2` 进 TTY 修复。

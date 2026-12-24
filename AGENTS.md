@@ -6,8 +6,8 @@
 ## 当前状态
 
 - 当前主机：`e490`；当前用户：`drinkto`
-- 当前桌面：**Niri + DMS + GDM（默认）+ Steam gamescope**
-- 显示管理器：GDM；Niri 会话默认
+- 当前桌面：**Niri + DMS + DMS Greeter（默认）+ Steam gamescope**
+- 显示管理器：DMS Greeter（greetd + dux-greeter，Niri compositor）；Niri 会话默认
 - 代理默认：**Clash Verge Rev（Mihomo，TUN）**；可选 dae / v2ray / sing-box
 - 构建：`nixos-rebuild build --flake .#e490`
 - 切换：`sudo nixos-rebuild switch --flake .#e490`（由用户确认后执行）

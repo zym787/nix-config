@@ -16,7 +16,7 @@
 | 最近更新 | 见顶部 `last commit` 徽章 |
 | 系统 | NixOS `nixos-unstable` |
 | 平台 | `x86_64-linux` |
-| 桌面 | Niri + DMS + GDM；Steam 游戏会话；GNOME/KDE/Hyprland 为 enable 开关 |
+| 桌面 | Niri + DMS + DMS Greeter；Steam 游戏会话；GNOME/KDE/Hyprland 为 enable 开关 |
 | 配置方式 | Flake + Home Manager（system module 集成） |
 | 已知问题 / 后续计划 | 见 `doc/BACKLOG.md`；架构决策见 `doc/DECISIONS.md` |
 
@@ -56,7 +56,7 @@
 | :--- | :--- |
 | 系统通道 | `nixos-unstable`（清华 Git 镜像） |
 | 桌面环境 | Niri + DMS（Dux Shell）；GNOME/KDE/Hyprland 为可选 enable 开关 |
-| 显示管理 | GDM；默认 Niri，另保留 Steam 游戏会话 |
+| 显示管理 | DMS Greeter（greetd + dux-greeter，Niri compositor）；默认 Niri，另保留 Steam 游戏会话 |
 | 终端 | Ghostty + Kitty + zsh + oh-my-zsh + starship |
 | AI 工具 | OpenCode TUI（`opencode`）+ OpenCode Desktop（`opencode-desktop`） |
 | 音频 | PipeWire（PulseAudio 兼容层） |
@@ -73,12 +73,13 @@
 
 ## 桌面会话
 
-默认登录 **Niri + DMS**；GDM 中另保留 **Steam** 游戏会话。  
+默认登录 **Niri + DMS**；DMS Greeter 中另保留 **Steam** 游戏会话。
 GNOME、KDE、Hyprland 默认关闭，通过 `modules.desktop.*.enable` /
 `modules.home.desktop.*.enable` 启用后 rebuild。  
 Niri 配置在 `modules/home/desktop/niri.nix`，DMS 通过 flake 的 `dms` input 与
-Home Manager 管理。GNOME 扩展（AppIndicator、kimpanel）随 GNOME 默认关闭，
-仅在启用 GNOME 时生效。
+Home Manager 管理。登录界面由 flake 的 `dank-greeter` input 提供，模块在
+`modules/nixos/desktop/dms-greeter.nix`，从当前用户目录同步 DMS 主题和壁纸。
+GNOME 扩展（AppIndicator、kimpanel）随 GNOME 默认关闭，仅在启用 GNOME 时生效。
 
 每套桌面的启用步骤、键位、配置位置和故障排查见：
 
@@ -264,7 +265,7 @@ MESA_VK_DEVICE_SELECT=1002:699f gamemoderun mangohud %command%
 
 已启用 NixOS 自带的 **Steam gamescope 会话**：
 
-- GDM 登录界面会多一个 “Steam” 会话
+- DMS Greeter 登录界面会多一个 “Steam” 会话
 - 一键进入 gamescope + Steam Big Picture，适合专门玩游戏
 - 日常使用 Niri 会话，工作和游戏环境分离
 - 普通桌面里也可以按需使用 `gamescope`：
@@ -303,7 +304,7 @@ loginctl list-sessions
 loginctl terminate-session <session-id>
 ```
 
-然后回 GDM 选 Niri。如果不想保留专用会话，把
+然后回 DMS Greeter 选 Niri。如果不想保留专用会话，把
 `modules/nixos/gaming.nix` 的 `gamescopeSession.enable` 改为 `false`。
 
 专用会话更适合电视/手柄/Steam Deck 式体验；日常办公使用 Niri。

@@ -64,3 +64,23 @@
   等出现第二台主机、多系统或明显 output 膨胀时再迁移，并保留现有路径作为基础。
 - **原因**：参考仓库 ryan4yin 的文档也指出，复杂 outputs 结构是为大量机器准备的；
   当前单机更适合短 flake 和显式结构。
+
+## D-007：显示管理器使用与 Niri + DMS 配套的 DMS Greeter
+
+- **状态**：adopted
+- **背景**：GDM 依赖 GNOME Shell 登录界面，与 Niri + DMS 的视觉/主题不统一；
+  DMS 上游提供 dux-greeter（Nix 模块名 `programs.dms-greeter`），基于 greetd，
+  以 Niri 作为 greeter compositor，并可从用户 DMS 配置同步主题/壁纸。
+- **决策**：
+  - 默认显示管理器由 GDM 切换为 DMS Greeter（`modules.desktop.dms-greeter.enable`）；
+    `greetd` 启动 `dms-greeter`，compositor 为 `niri`；
+  - `programs.dms-greeter.configHome = "/home/drinkto"` 在 greetd preStart 同步
+    DMS 主题、壁纸和会话配置到 `/var/lib/dms-greeter`；
+  - DMS Greeter 与 GDM/SDDM 互斥；需要 GDM 时关闭 dms-greeter 并直接启用 NixOS
+    官方 `services.displayManager.gdm.enable`；
+  - 不再保留自定义 `modules.desktop.gdm` 模块，GNOME/KDE/Hyprland 仍通过 enable
+    开关可选。
+- **代价**：`dank-greeter` 需要与 DMS 版本配套并固定 rev（WA-007）；
+  登录界面依赖 Niri 作为 greeter compositor。
+- **复查触发**：DMS Greeter 登录失败或与 DMS 主题同步不兼容；上游提供稳定
+  release 可跟随、或改用其他 greetd greeter 时。

@@ -15,7 +15,7 @@ in {
     programs.steam = {
       enable = true;
 
-      # 专用游戏会话：GDM 登录界面会多一个 “Steam” 会话，
+      # 专用游戏会话：登录界面会多一个 “Steam” 会话，
       # 使用 gamescope + Steam Big Picture，一键进入游戏环境。
       # 日常仍默认 Niri，工作和游戏会话分离。
       gamescopeSession = {

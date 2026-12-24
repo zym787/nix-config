@@ -38,7 +38,7 @@ sudo nixos-rebuild build --flake .#e490
 sudo nixos-rebuild switch --flake .#e490
 ```
 
-注销，在 GDM 选择 **Hyprland**。默认会话仍是 Niri；如果想让 Hyprland
+注销，在 DMS Greeter 选择 **Hyprland**。默认会话仍是 Niri；如果想让 Hyprland
 默认登录：
 
 ```nix
@@ -98,7 +98,7 @@ journalctl --user -b | grep -i -E 'hyprland|dms|portal'
 
 ## 关闭
 
-注销到 GDM，选择 Niri，然后把以下开关设为 `false`：
+注销到 DMS Greeter，选择 Niri，然后把以下开关设为 `false`：
 
 - `hosts/e490/default.nix` 中 `modules.desktop.hyprland.enable = false;`（恢复 Niri 时同时恢复 Niri 开关）；
 - `users/drinkto/default.nix` 中 `modules.home.desktop.hyprland.enable = false;`。
@@ -113,4 +113,4 @@ DMS 配置保留给 Niri 使用。重新 build/switch。Hyprland/DMS 用户数�
   `programs.dank-material-shell`，否则 `modules/home/desktop/hyprland.nix` 会找不到
   `programs.dank-material-shell.package`。
 - Hyprland 与 Niri 共用 DMS 时，一次只运行一个 compositor；两者可以同时存在于
-  GDM 会话列表，注销后切换即可。
+  DMS Greeter 会话列表，注销后切换即可。

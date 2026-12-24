@@ -1,24 +1,29 @@
 # Niri + DMS
 
 Niri 是**当前默认桌面**，使用 **Niri + DankMaterialShell（DMS，Dux Shell）**。
-GDM 继续作为显示管理器，登录界面选择 **Niri** 即可进入；Steam 是第二个常驻
-游戏会话。DMS 的 Nix 模块名仍叫 `programs.dank-material-shell`，命令行是 `dms`。
+登录界面使用与 Niri + DMS 配套的 **DMS Greeter**（`greetd` + `dux-greeter`），
+登录界面选择 **Niri** 即可进入；Steam 是第二个常驻游戏会话。DMS 的 Nix 模块名
+仍叫 `programs.dank-material-shell`，命令行是 `dms`。
 
 ## 当前状态
 
 - 桌面：Niri（Wayland 可滚动平铺窗口管理器）
 - 桌面 Shell：DMS，由 Niri 的 `spawn-at-startup` 启动
-- 显示管理器：GDM
-- 默认会话：
+- 显示管理器：DMS Greeter（greetd + dux-greeter，使用 Niri 作为 greeter compositor）
+- 默认会话目标：
   ```nix
   services.displayManager.defaultSession = "niri";
   ```
+  `defaultSession` 供 NixOS 自动登录/会话校验使用；DMS Greeter 会记住上次选择的
+  会话，首次登录时选择 Niri 即可。
 - 系统开关在 `hosts/e490/default.nix`：
   ```nix
-  modules.desktop.gdm.enable = true;
+  modules.desktop.dms-greeter.enable = true;
   modules.desktop.niri.enable = true;
   ```
-  对应实现：`modules/nixos/desktop/niri.nix`、`modules/nixos/desktop/gdm.nix`。
+  对应实现：`modules/nixos/desktop/niri.nix`、`modules/nixos/desktop/dms-greeter.nix`。
+  DMS Greeter 从 `programs.dms-greeter.configHome = "/home/drinkto";` 同步 DMS
+  主题、壁纸和设置到 `/var/lib/dms-greeter`。
 - 用户开关在 `users/drinkto/default.nix`：
   `modules.home.desktop.niri.enable = true;`
   以及 `programs.dank-material-shell.enable = true;`。
@@ -31,7 +36,7 @@ GDM 继续作为显示管理器，登录界面选择 **Niri** 即可进入；Ste
 modules/home/desktop/niri.nix              Niri KDL 配置、DMS 启动、键位
 ~/.config/niri/config.kdl           Home Manager 生成的实际配置
 ~/.config/dms/settings.json         DMS 用户配置（DMS 模块管理）
-modules/nixos/desktop/{niri,gdm}.nix Niri / GDM / XWayland 系统开关
+modules/nixos/desktop/{niri,dms-greeter}.nix Niri / DMS Greeter / XWayland 系统开关
 users/drinkto/default.nix           DMS/Niri imports 和模块开关
 modules/home/base/appearance.nix    通用 GTK/光标外观（theme.nix）
 ```
@@ -51,7 +56,8 @@ sudo nixos-rebuild build --flake .#e490
 sudo nixos-rebuild switch --flake .#e490
 ```
 
-切换后注销/重启，在 GDM 选择 **Niri**。默认会话已经是 Niri，正常登录即可。
+切换后注销/重启，在 DMS Greeter 选择 **Niri**（首次或缓存清空后；greeter
+会记住上次会话）。默认会话配置已经是 Niri，正常登录即可。
 
 验证 Niri 配置（配置有误时构建后先检查）：
 
@@ -209,7 +215,7 @@ input {
 ## 关闭或切换 Niri
 
 1. 注销；
-2. 在 GDM 选择目标会话，或按 `Ctrl+Alt+F2` 进 TTY 修改配置；
+2. 在 DMS Greeter 选择目标会话，或按 `Ctrl+Alt+F2` 进 TTY 修改配置；
 3. 在 `hosts/e490/default.nix` 设置 `modules.desktop.niri.enable = false;`，
    按需启用 `modules.desktop.gnome/kde/hyprland.enable`；
 4. 在 `users/drinkto/default.nix` 设置 `modules.home.desktop.niri.enable = false;`
@@ -221,11 +227,12 @@ Niri/DMS 的用户数据不会自动删除。Niri 与 GNOME/KDE/Hyprland 不要�
 
 ## 故障排查
 
-### 登录后黑屏/回 GDM
+### 登录后黑屏/回登录界面
 
 ```bash
 journalctl --user -b | grep -i niri
 journalctl --user-unit=niri -b
+journalctl -b -u greetd --no-pager
 niri validate -c ~/.config/niri/config.kdl
 ```
 
@@ -256,3 +263,18 @@ Niri 的 `spawn-at-startup` 使用 DMS 包路径；如果未导入
 `inputs.dms.homeModules.dank-material-shell` 或未启用
 `programs.dank-material-shell.enable`，Niri 配置会引用不到 DMS，构建或
 启动会失败。DMS 输入固定在 flake 的 `dms` rev，升级时手动更新并验证。
+
+### DMS Greeter 登录界面
+
+DMS Greeter 的系统开关是 `modules.desktop.dms-greeter.enable`，对应
+`modules/nixos/desktop/dms-greeter.nix`；它启用 `greetd`、
+`programs.dms-greeter` 并把 greeter compositor 设为 Niri。检查状态：
+
+```bash
+systemctl status greetd --no-pager
+journalctl -b -u greetd --no-pager
+```
+
+登录界面主题由 `programs.dms-greeter.configHome` 指定的用户目录提供；如果主题
+没有同步，确认 `/home/drinkto/.config/dms/settings.json` 存在并重启 greetd。
+`dank-greeter` input 固定在 flake 中，升级时按 `doc/WORKAROUNDS.md` WA-007 复查。

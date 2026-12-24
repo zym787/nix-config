@@ -1,13 +1,13 @@
 # GNOME（可选）
 
-GNOME 当前**默认关闭**。默认桌面是 Niri + DMS；显示管理器仍使用 GDM，但
-`defaultSession` 指向 Niri。GNOME 的系统开关、Home Manager 外观/扩展配置都作为
-可选模块保留，需要时手动启用并 build。
+GNOME 当前**默认关闭**。默认桌面是 Niri + DMS；默认显示管理器是 DMS Greeter
+（greetd + dux-greeter），`defaultSession` 指向 Niri。GNOME 的系统开关、Home
+Manager 外观/扩展配置都作为可选模块保留，需要时手动启用并 build。
 
 ## 当前状态
 
 - 桌面：Niri + DMS（默认）
-- 显示管理器：GDM
+- 显示管理器：DMS Greeter（greetd + dux-greeter）
 - 默认会话：Niri（`services.displayManager.defaultSession = "niri"`）
 - GNOME 系统模块默认关闭（`modules.desktop.gnome.enable`，默认 `false`）；
 - GNOME 用户扩展模块默认关闭（`modules.home.desktop.gnome.enable`，默认 `false`）；
@@ -30,7 +30,13 @@ GNOME 当前**默认关闭**。默认桌面是 Niri + DMS；显示管理器仍�
    ```nix
    services.displayManager.defaultSession = "gnome";
    ```
-3. 保持 `modules.desktop.gdm.enable = true`；GDM 是 GNOME 官方显示管理器。
+3. 保持 `modules.desktop.dms-greeter.enable = true`；DMS Greeter 可以启动 GNOME 会话。
+   如果确实要改用 GNOME 官方 GDM，关闭 DMS Greeter 后启用官方选项：
+   ```nix
+   modules.desktop.dms-greeter.enable = false;
+   services.displayManager.gdm.enable = true;
+   ```
+   两者互斥，不能同时启用。
 
 编辑 `users/drinkto/default.nix`：
 
@@ -49,12 +55,15 @@ GNOME 当前**默认关闭**。默认桌面是 Niri + DMS；显示管理器仍�
    nixos-rebuild build --flake .#e490
    sudo nixos-rebuild switch --flake .#e490
    ```
-4. 注销，在 GDM 选择 **GNOME**。
+4. 注销，在 DMS Greeter 选择 **GNOME**。
 
 ## 设计说明
 
-- **GDM** 是 GNOME 官方显示管理器，登录界面由 GNOME Shell 提供；
-- GDM 默认使用 Wayland greeter，登录后的 GNOME 会话也是 Wayland；
+- 默认显示管理器是 **DMS Greeter**（greetd + dux-greeter），以 Niri 作为 greeter
+  compositor；它可以从会话菜单启动 GNOME，不要求登录界面本身是 GNOME Shell；
+- 如果切换到 **GDM**（`services.displayManager.gdm.enable = true`），登录界面由
+  GNOME Shell 提供，GDM 和 GNOME 会话都使用 Wayland；此时必须关闭
+  `modules.desktop.dms-greeter.enable`；
 - `services.xserver.enable = true` 仍然保留，用于 XWayland 和 X11 兼容应用；
 - GNOME 的 XDG Portal、GNOME Keyring、GNOME Settings Daemon 由 NixOS
   模块自动安装；
@@ -186,7 +195,7 @@ GNOME 顶栏默认不显示系统托盘/后台应用图标。启用 GNOME 时通
 
 ## 关闭 GNOME / 切回 Niri
 
-1. 注销，GDM 选择 Steam 或按 `Ctrl+Alt+F2` 进 TTY；
+1. 注销，DMS Greeter 选择 Steam 或按 `Ctrl+Alt+F2` 进 TTY；
 2. 在 `hosts/e490/default.nix` 关闭 `modules.desktop.gnome.enable`，
    启用 `modules.desktop.niri.enable = true`；
 3. 把 `defaultSession` 改为 `"niri"`；
@@ -198,19 +207,21 @@ GNOME 用户数据不会自动删除。
 
 ## 常见问题
 
-### 登录后回到 GDM
+### 登录后回到登录界面
 
 查看日志：
 
 ```bash
-journalctl -b -u gdm --no-pager
+journalctl -b -u greetd --no-pager
 journalctl -b -u display-manager --no-pager
-journalctl --user -b | grep -i -E 'gnome|gdm|portal'
+journalctl --user -b | grep -i -E 'gnome|greetd|dms-greeter|portal'
 ```
+
+如果改用了 GDM，则改为查看 `journalctl -b -u gdm --no-pager`。
 
 ### 无法登录时
 
-在 GDM 选择 **Steam**（如果只是想进入可用会话），或按 `Ctrl+Alt+F2`
+在 DMS Greeter 选择 **Steam**（如果只是想进入可用会话），或按 `Ctrl+Alt+F2`
 进入 TTY 修复；也可以切回 Niri（见 Niri 文档）。
 
 ### 文件选择器/截图异常
