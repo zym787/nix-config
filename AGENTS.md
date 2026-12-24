@@ -12,7 +12,7 @@
 - 构建：`nixos-rebuild build --flake .#e490`
 - 切换：`sudo nixos-rebuild switch --flake .#e490`（由用户确认后执行）
 - 检查：`nix flake check --show-trace`
-- 文档入口：`README.md`、`doc/ARCHITECTURE.md`、`doc/UPGRADE.md`、`doc/WORKAROUNDS.md`、`doc/PROXY.md`
+- 文档入口：`README.md`、`doc/ARCHITECTURE.md`、`doc/UPGRADE.md`、`doc/WORKAROUNDS.md`、`doc/PROXY.md`、`doc/BACKLOG.md`
 
 ## 目录与边界
 
@@ -66,7 +66,7 @@ doc/                 架构、升级、workaround、桌面/代理文档
   - 对应 option 和注释；
   - `doc/ARCHITECTURE.md` / `doc/UPGRADE.md` / `doc/WORKAROUNDS.md`（如适用）；
   - 必要时 `flake.nix` 的 eval checks。
-- 不要相信过时的 `doc/OPTIMIZATION.md` 历史片段；当前配置以本文件、`doc/ARCHITECTURE.md` 和实际模块为准。
+- 当前配置以本文件、`doc/ARCHITECTURE.md` 和实际模块为准；历史审计已删除，后续计划见 `doc/BACKLOG.md`。
 
 ## 常见错误
 

@@ -2,7 +2,7 @@
 
 > 面向本仓库的日常维护、上手操作和故障排查。
 > 改配置前先读 `AGENTS.md`、`doc/ARCHITECTURE.md`；升级流程见 `doc/UPGRADE.md`，
-> 临时方案见 `doc/WORKAROUNDS.md`。`doc/OPTIMIZATION.md` 主要保留历史整改记录。
+> 临时方案见 `doc/WORKAROUNDS.md`；后续计划见 `doc/BACKLOG.md`。
 
 ---
 
@@ -121,18 +121,21 @@ SKIP_NIX_CHECK=1 git commit -m "..."
 
 ### 3.2 CI 的职责
 
-当前 GitHub Actions 只做：
+当前 GitHub Actions 运行：
 
 ```bash
-nix flake check
+nix flake check --show-trace --print-build-logs
+nix eval --raw .#homeConfigurations.e490.activationPackage.drvPath
 ```
 
-包括：
+`nix flake check` 包含：
 
-- 评估 flake 的所有 `nixosConfigurations`；
-- 构建 `checks.<system>.formatting`，用 alejandra `--check` 验证格式；
-- 不 build 完整系统闭包；
-- 不部署、不绑定具体主机。
+- 评估所有 `nixosConfigurations` / `homeConfigurations`；
+- `formatting`：alejandra 格式检查；
+- `eval-tests`：默认会话、GDM、代理默认、stateVersion、DMS 等配置不变量；
+- `niri-config`：生成的 Niri 配置通过 `niri validate`；
+- `statix` / `deadnix`：Nix 静态检查；
+- 不 build 完整系统闭包，不部署、不绑定具体主机。
 
 CI **不是 CD**。个人 NixOS 设备的部署需要 root、硬件、磁盘和本机密钥，
 应由本人在设备上执行：
@@ -153,10 +156,11 @@ host、binary cache、pull 自动升级）；大多数个人配置没有 GitHub 
 
 | 功能 | 当前是否启用 | 说明 |
 | :--- | :--- | :--- |
-| flake eval | ✅ | 必选，能拦住大多数配置错误 |
+| flake eval + eval-tests | ✅ | 必选，能拦住大多数配置错误 |
 | 格式检查 | ✅ | alejandra check |
+| Niri 配置校验 | ✅ | `niri validate` 作为 flake check |
+| statix/deadnix 静态检查 | ✅ | 已纳入 `nix flake check` |
 | pre-commit | ✅ | 暂存文件格式化 + eval |
-| statix/deadnix 静态检查 | ⬜ 可选 | 先确认不会产生大量噪音 |
 | 完整闭包构建 | ⬜ 本地 | `nixos-rebuild build`，不放进每次提交 |
 | CI 自动 build | ⬜ 可选 | 多主机/有缓存时再加 |
 | binary cache | ⬜ 可选 | 自建 Hydra/Cachix 才有意义 |
@@ -337,10 +341,9 @@ scanimage -L
 - Clash Verge 的 `verge.yaml` 里 `enable_dns_settings: true` 时，
   它用自己的 `dns_config.yaml` 做全局覆写；默认的 `nameserver-policy: {}`
   会盖掉机场 profile 里的 `nameserver-policy`。
-- 本次失败就是：机场 profile 为 `+.quandao.com` / `+.jiandaoyun.com`
-  配了专用 DoH；Clash Verge 全局 DNS 把它覆盖成空策略，并让
-  `proxy-server-nameserver` 走 `doh.pub` / 阿里 DNS，节点域名被解析到
-  `overdue.aliyun.com`。
+- 典型故障：机场 profile 为自定义节点域名配置了专用 DoH；Clash Verge
+  全局 DNS 把它覆盖成空策略，并让 `proxy-server-nameserver` 走通用公共
+  DNS，结果节点域名被解析到无关或过期地址，导致 TCP 超时。
 - GUI 里保存 DNS 设置、切换“DNS 覆写”、应用升级/迁移、或重新导入 profile，
   都可能重写 `dns_config.yaml`；所以修好后仍要在订阅更新时复查。
 - 如果机场更换了 DoH 地址/令牌，需要把新 profile 的
@@ -358,7 +361,7 @@ scanimage -L
 
 只有在必须使用 Clash Verge 全局 DNS 时，才需要把机场 policy 复制到
 `dns_config.yaml` / `Merge.yaml`。否则不建议开启覆写，因为它会多一层覆盖，
-也是本次故障的直接原因。
+也是此类故障的直接原因。
 
 #### 应用配置的持久性与 NixOS 管理边界
 
@@ -394,14 +397,13 @@ yq '.dns."nameserver-policy", .dns."proxy-server-nameserver"' clash-verge.yaml
 
 #### 常见问题：节点测速全 timeout，但 Android/flclash 正常
 
-本次实际案例：
+典型现象：
 
-- 机场 profile 里有 `nameserver-policy`，对 `+.quandao.com` / `+.jiandaoyun.com`
-  使用机场自己的 DoH 解析真实节点 IP。
+- 机场 profile 的 `nameserver-policy` 使用机场自己的 DoH 解析节点域名。
 - Clash Verge 的 `dns_config.yaml` 默认 `nameserver-policy: {}`，
-  并用 `proxy-server-nameserver` 走 `doh.pub` / 阿里 DNS。
-- 结果节点域名被解析到 `overdue.aliyun.com`（170.33.12.185），TCP 全部超时。
-- 这不是机场节点失效；Android/flclash 使用 profile 自带 DNS 策略所以正常。
+  并让 `proxy-server-nameserver` 走通用公共 DNS。
+- 结果节点域名被解析到无关或过期地址，TCP 全部超时。
+- 这不是机场节点失效；其他使用 profile 自带 DNS 策略的客户端通常正常。
 
 处理（推荐顺序）：
 
@@ -481,7 +483,7 @@ systemd.services.clash-verge.serviceConfig = {
 ```
 
 - 节点不可用时先关 TUN，避免全系统断网。
-- 需要时设置 `routing-mark`（当前 Merge profile 使用 6666）避免核心出站回环。
+- 需要时设置 `routing-mark`，避免核心出站流量回环。
 
 #### 版本提示
 
@@ -529,29 +531,16 @@ Clash Verge → 设置 → 界面设置 → 关闭“优先使用系统标题栏
   不能提交到 git，也不要贴到公开 issue。
 - 备份应用配置时注意备份文件同样含敏感信息。
 
-#### 敏感信息审计
+#### 隐私与敏感信息边界
 
-本次对 48 个提交做了全历史扫描（`gitleaks` + git grep），结果：
-
-- 未发现私钥、密码、API key、GitHub token、机场订阅 URL、DoH token。
-- 仓库中没有 `.env`、`*.pem`、`id_rsa`、`secrets/` 等文件。
-- 存在以下**非凭据但属于个人信息/设备标识**的内容：
-  - `users/drinkto/default.nix` 的 git 邮箱
-  - `hosts/e490/default.nix` 的 SSH **公钥**（公钥本身按设计可公开，
-    私钥不在仓库）
-  - `hosts/e490/hardware-configuration.nix` 的磁盘/分区 UUID
-  - git 提交作者邮箱（历史元数据）
-- `git remote` 是 HTTPS，没有把 token 写进 URL；没有 `.git-credentials` 进仓库。
-
-如果要把仓库公开，建议：
-
-1. 邮箱可换成 GitHub noreply 或删除 `settings.user.email`；
-2. 磁盘 UUID 可考虑只保留在私有部署仓库；
-3. SSH 公钥可以保留（不是秘密），但不要提交私钥；
-4. 若要彻底清除历史中的邮箱/设备标识，需要 `git filter-repo` 重写并
-   force-push，会影响所有 clone；普通配置仓库通常不值得这样做。
-
-审计命令：
+- 不记录订阅 URL、DoH token、代理密码、Wi-Fi 密码、私钥、API key、
+  个人域名或公网 IP；需要示例时使用占位符（如 `<provider-domain>`、`<public-doh>`）。
+- 不把密钥/凭据写进 Nix store 或公开文档；需要可复现配置时使用仓库外路径、
+  环境变量或专门的 secrets 管理。
+- 个人设备/账号元数据（邮箱、SSH 公钥、磁盘 UUID、git 作者信息等）可能存在于
+  配置文件或历史提交中；公开仓库前应自行评估是否需要使用 noreply 邮箱、
+  私有部署分支或历史重写。文档本身不复制这些值。
+- 审计命令：
 
 ```bash
 # 历史里的常见凭据模式
@@ -782,9 +771,8 @@ nmcli connection up '<Wi-Fi 名称>'
 Steam 下载/代理：
 
 - Steam 流量走 Mihomo TUN；订阅规则里原本只对部分 Steam CDN 直连。
-- 已在订阅的规则编辑器 `prepend` 加入
-  `steamcontent.com`、`pphimalayanrt.com`、`clngaa.com`、
-  `steamcdn-a.akamaihd.net` 等下载 CDN 的 `DIRECT` 规则。
+- 在订阅的规则编辑器 `prepend` 加入 Steam 下载 CDN 域名的 `DIRECT` 规则
+  （具体域名以当前订阅/网络环境为准，不在文档中记录私人规则快照）。
 - 修改后重启 Clash Verge 触发配置重建，确认 `clash-verge.yaml`
   顶部出现这些规则；商店/社区仍按订阅规则代理。
 - 若下载仍慢，在 Steam 设置里更换下载区域，或临时切换节点对比。
@@ -1020,6 +1008,6 @@ grep -rn "TODO\|FIXME" --include="*.nix" .
 - `doc/WORKAROUNDS.md`：临时方案与移除条件
 - `doc/PROXY.md`：代理后端配置与切换
 - `doc/DECISIONS.md`：架构决策记录
-- `doc/OPTIMIZATION.md`：历史整改记录（历史参考）
+- `doc/BACKLOG.md`：当前待办与后续改进
 - `doc/GUIDE.md`：历史设计参考
 - `AGENTS.md`：AI agent 操作指引

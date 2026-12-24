@@ -18,7 +18,7 @@
 | 平台 | `x86_64-linux` |
 | 桌面 | Niri + DMS + GDM；Steam 游戏会话；GNOME/KDE/Hyprland 为 enable 开关 |
 | 配置方式 | Flake + Home Manager（system module 集成） |
-| 已知问题 | 2026-10-31 审查发现若干问题，整改路线见 `doc/OPTIMIZATION.md` |
+| 已知问题 / 后续计划 | 见 `doc/BACKLOG.md`；架构决策见 `doc/DECISIONS.md` |
 
 ## 支持平台
 
@@ -35,7 +35,7 @@
 | 未配置 | `a200i-dk` | SBC（sbc-home） | 推理服务器（计划） |
 | 未配置 | `bikini` | 桌面 PC（pc-main） | 桌面机（计划） |
 
-> 新增设备时按 `doc/OPTIMIZATION.md` 第八节操作：复制 `hosts/e490/`。
+> 新增设备时按 `doc/ARCHITECTURE.md` 的“多设备扩展方式”操作：复制 `hosts/e490/`。
 
 ## 用户
 
@@ -48,7 +48,7 @@
 | 未配置 | `sega` | 家庭成员（计划） |
 
 > 同一设备上的多个账号用后缀区分用途，如 `drinkto` / `drinkto-dev` / `drinkto-game`。
-> 新增用户时按 `doc/OPTIMIZATION.md` 第八节操作：复制 `users/drinkto/`。
+> 新增用户时复制 `users/drinkto/`，并在主机入口挂载；详见 `doc/ARCHITECTURE.md`。
 
 ## 技术栈
 
@@ -134,9 +134,8 @@ Wayland 下使用系统标题栏的上游问题。打开 **设置 → 界面设�
 否则全局 DNS 可能覆盖 `nameserver-policy`，导致节点域名解析失败。
 如果更想要无 GUI、eBPF 透明代理，可把 `modules.network.proxy.backend` 设为 `"dae"` 并配置 `modules.network.proxy.dae`，详见 `doc/PROXY.md`。
 
-Steam 下载也会被 TUN 接管。当前在订阅的规则编辑器里把 Steam
-下载 CDN（`steamcontent.com`、`pphimalayanrt.com`、`clngaa.com` 等）
-设为 `DIRECT`，避免下载走代理节点；商店/社区仍按订阅规则走代理。
+Steam 下载也会被 TUN 接管。建议在订阅的规则编辑器里把 Steam
+下载 CDN 域名设为 `DIRECT`，避免下载走代理节点；商店/社区仍按订阅规则走代理。
 如果仍然慢，在 Steam **设置 → 下载 → 下载区域**换一个就近区域再试。
 
 ## AppImage 与 Flatpak
@@ -504,7 +503,7 @@ ls ~/.config/autostart/ | grep -i 软件名
 - `AGENTS.md`：AI agent / 人类维护指引
 - `doc/ARCHITECTURE.md`：架构设计 + 编码规则（改配置前必读）
 - `doc/MAINTENANCE.md`：维护手册、上手指南、故障排查与共性经验
-- `doc/OPTIMIZATION.md`：历史问题清单与整改记录（历史参考，当前状态见 AGENTS/ARCHITECTURE）
+- `doc/BACKLOG.md`：当前待办与后续改进
 - NixOS 选项搜索：https://search.nixos.org/options
 - Home Manager 选项：https://nix-community.github.io/home-manager/options.xhtml
 - NixOS Wiki：https://wiki.nixos.org

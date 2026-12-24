@@ -1,7 +1,7 @@
 # 配置架构
 
 > 本文档面向人类和 AI agent。修改配置前先读本文件、根目录 `AGENTS.md` 和
-> `doc/UPGRADE.md`。历史审计记录见 `doc/OPTIMIZATION.md`，当前状态以本文件为准。
+> `doc/UPGRADE.md`。当前状态与模块边界以本文件为准；后续计划见 `doc/BACKLOG.md`。
 
 ## 1. 设计目标
 
