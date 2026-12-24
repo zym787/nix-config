@@ -1,6 +1,6 @@
-# Hyprland
+# Hyprland（可选）
 
-Hyprland 是可选桌面，默认关闭。配置在
+Hyprland 是可选桌面，默认关闭。默认桌面是 Niri + DMS；配置在
 `users/drinkto/hyprland.nix`，使用 DMS 作为启动器/通知/电源菜单。
 
 ## 启用
@@ -14,24 +14,27 @@ programs.hyprland.enable = true;
 programs.hyprland.withUWSM = true;
 ```
 
-### 2. Home Manager 开关
-
-Hyprland 配置依赖 DMS 包，因此需要在
-`users/drinkto/default.nix` 取消这些注释：
+如果只是临时增加一个 Hyprland 会话，可以保留 Niri；如果要彻底切到
+Hyprland，先关闭 Niri：
 
 ```nix
-inputs.dms.homeModules.dank-material-shell
+# programs.niri.enable = true;
+# programs.niri.useNautilus = false;
+```
+
+### 2. Home Manager 开关
+
+DMS 已由默认的 Niri 配置启用，所以不需要重复启用；只需在
+`users/drinkto/default.nix` 取消 Hyprland 配置的注释：
+
+```nix
 ./hyprland.nix
 ```
 
-并取消：
+DMS 相关 imports 和 `programs.dank-material-shell` 继续保留：
 
 ```nix
-programs.dank-material-shell = {
-  enable = true;
-  enableSystemMonitoring = true;
-  enableCalendarEvents = false;
-};
+inputs.dms.homeModules.dank-material-shell
 ```
 
 ### 3. 构建和登录
@@ -41,7 +44,8 @@ sudo nixos-rebuild build --flake .#e490
 sudo nixos-rebuild switch --flake .#e490
 ```
 
-注销，在 GDM 选择 **Hyprland**。默认会话仍是 GNOME；如果想默认 Hyprland：
+注销，在 GDM 选择 **Hyprland**。默认会话仍是 Niri；如果想让 Hyprland
+默认登录：
 
 ```nix
 services.displayManager.defaultSession = "hyprland";
@@ -75,7 +79,7 @@ services.displayManager.defaultSession = "hyprland";
 users/drinkto/hyprland.nix          Hyprland 配置源
 ~/.config/hypr/hyprland.conf        Home Manager 生成的实际配置
 common/nixos/desktop.nix            Hyprland 系统开关（注释）
-users/drinkto/default.nix           DMS/Hyprland imports（注释）
+users/drinkto/default.nix           Niri/DMS 默认 imports；Hyprland import 注释
 ```
 
 DMS 由 Hyprland 的 `exec-once` 启动：
@@ -100,17 +104,18 @@ journalctl --user -b | grep -i -E 'hyprland|dms|portal'
 
 ## 关闭
 
-注销到 GDM，选择 GNOME，然后注释掉：
+注销到 GDM，选择 Niri，然后注释掉：
 
 - `common/nixos/desktop.nix` 中 Hyprland 两行；
-- `users/drinkto/default.nix` 中 `./hyprland.nix` 和 DMS import/配置块。
+- `users/drinkto/default.nix` 中 `./hyprland.nix`。
 
-重新 build/switch。Hyprland/DMS 用户数据不会自动删除。
+DMS/niri 配置保留给 Niri 使用。重新 build/switch。Hyprland/DMS 用户数据不会自动删除。
 
 ## 注意
 
-- 不要同时启动 Hyprland 和 Niri/GNOME/KDE 会话。
+- 不要同时启动 Hyprland 和 Niri/GNOME/KDE 会话；一次只运行一个 compositor。
 - Hyprland 的 `withUWSM = true` 依赖系统 UWSM/systemd 集成。
 - 如果 DMS 没启动，可先运行 `dms run` 排查；构建时如果 DMS import
   没打开，`users/drinkto/hyprland.nix` 会找不到 `programs.dank-material-shell.package`。
-- Hyprland 与 Niri 共用 DMS 时，只启用实际要用的 compositor。
+- Hyprland 与 Niri 共用 DMS 时，一次只运行一个 compositor；两者可以同时存在于
+  GDM 会话列表，注销后切换即可。

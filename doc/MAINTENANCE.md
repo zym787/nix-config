@@ -11,10 +11,10 @@
 | :--- | :--- |
 | 主机 | `e490`（Lenovo E490，i7-8565U，24G 内存） |
 | 用户 | `drinkto` |
-| 桌面 | GNOME + GDM + Steam 会话；KDE/Niri/Hyprland 通过注释开关手动启用 |
+| 桌面 | Niri + DMS + GDM + Steam 会话；GNOME/KDE/Hyprland 通过注释开关手动启用 |
 | 引导 | systemd-boot，保留 10 个代际 |
 | 文件系统 | Btrfs：`root` / `home` / `nix` 子卷，zstd |
-| 蓝牙 | Realtek RTL8822BE，BlueZ + GNOME Bluetooth |
+| 蓝牙 | Realtek RTL8822BE，BlueZ + `bluetoothctl` |
 | 打印/扫描 | Brother DCP-7057，CUPS + brlaser；`ipp-usb` 同时启用 sane |
 | 代理 | Clash Verge Rev（Mihomo），规则模式 + TUN |
 | 性能 | zram、`vm.swappiness=10`、fstrim、PPD balanced；不使用 thermald |
@@ -27,7 +27,7 @@
 flake.nix                  inputs / outputs 发现 / formatter / nixConfig
 settings/                  stateVersion、substituters、insecure 包、包分组
 hosts/e490/                主机入口、硬件配置、hostName
-users/drinkto/             个人 Home Manager 配置（含可选 Niri/Hyprland、Obsidian AppImage）
+users/drinkto/             个人 Home Manager 配置（含默认 Niri/DMS、可选 Hyprland、Obsidian AppImage）
 common/nixos/              所有主机共享的系统配置
 common/home/               所有用户共享的用户配置
 doc/                       架构、桌面配置、迁移记录、本维护手册
@@ -573,12 +573,13 @@ powerprofilesctl set performance
 powerprofilesctl set balanced
 ```
 
-- 蓝牙：`hardware.bluetooth.powerOnBoot = true`；用 GNOME 蓝牙设置或 `bluetoothctl`。
+- 蓝牙：`hardware.bluetooth.powerOnBoot = true`；Niri 下用 `bluetoothctl`（可选 GNOME 可用控制中心）。
 
 ### 5.6 Wayland / 触摸板 / 输入延迟
 
-当前实际会话是 **GNOME Wayland**（`gnome-shell`），不是 X11。
-`services.xserver.enable` 只用于 XWayland，不能据此判断会话类型。
+当前实际会话是 **Niri Wayland**（`niri` + DMS），不是 X11。
+`services.xserver.enable` 用于 GDM/XWayland 兼容；Niri 通过 `xwayland-satellite`
+自动集成 XWayland，不需要手写 `DISPLAY`。
 
 输入法：
 
@@ -596,26 +597,27 @@ powerprofilesctl set balanced
 触摸板：
 
 - 设备：`Synaptics TM3471-020`（I2C/RMI4），内核已识别。
-- GNOME 默认会话下，触摸板入口：
-  **设置 → 鼠标和触摸板**。
-- KDE 可选启用时，入口是 **系统设置 → 输入设备 → 触摸板**。
+- 默认 Niri 会话下，输入配置在 `users/drinkto/niri.nix` 的 `input` 段：
+  `tap`、`natural-scroll`、`dwt`、`accel-profile` 等。
+- GNOME 可选启用时，入口是 **设置 → 鼠标和触摸板**；KDE 可选启用时，
+  入口是 **系统设置 → 输入设备 → 触摸板**。
 - `common/nixos/desktop.nix` 里的 `services.libinput` 主要面向 X11/Xorg；
-  GNOME/KDE Wayland 分别由 Mutter/KWin 读取各自的运行时设置，
-  不要误以为 NixOS 里的 `tapping/disableWhileTyping` 一定生效。
-- 如果“打字后不久点击无效”，先关闭桌面设置中的
+  Niri/KDE/GNOME Wayland 分别读取各自配置（Niri 直接读 libinput），
+  不要误以为 NixOS 里的 `tapping/disableWhileTyping` 会覆盖 Niri。
+- 如果“打字后不久点击无效”，Niri 下调整 `dwt`；GNOME/KDE 下先关闭桌面设置中的
   “打字时禁用触摸板”（Disable while typing）再测。
 
 光标/图标主题：
 
 - 如果鼠标指针变成**灰色方块**或只剩一个空框，通常是光标主题不存在。
-- 从 KDE 迁移后，dconf 可能仍保留：
-  `cursor-theme = 'breeze_cursors'`、`icon-theme = 'breeze-dark'`。
-  KDE 停用后这些主题不在 GNOME 的 `XDG_DATA_DIRS` 中，Mutter/GTK 找不到
+- 旧配置可能仍保留 KDE 的 `breeze_cursors`/`breeze-dark`；停止使用 KDE 后
+  这些主题不在桌面会话的 `XDG_DATA_DIRS` 中，Mutter/GTK/Xcursor 找不到
   光标文件，就会显示灰色方块。
-- 当前由 `common/home/gnome.nix` 统一设置 Adwaita：
-  `home.pointerCursor` + `gtk` 会写入 `~/.icons/Adwaita`、GTK settings.ini
-  和 dconf。
-- 立即恢复：
+- 当前由 `common/home/appearance.nix` 统一设置 Adwaita：
+  `home.pointerCursor` + `gtk` 会写入 `~/.icons/Adwaita`、
+  `~/.icons/default/index.theme`、GTK settings.ini 和 dconf；Niri 和可选 GNOME
+  都能找到 Adwaita。
+- GNOME 下可立即恢复（Niri 需注销/重新登录或重载会话环境）：
   ```bash
   gsettings set org.gnome.desktop.interface cursor-theme 'Adwaita'
   gsettings set org.gnome.desktop.interface cursor-size 24
@@ -627,6 +629,8 @@ powerprofilesctl set balanced
   gsettings get org.gnome.desktop.interface cursor-theme
   gsettings get org.gnome.desktop.interface cursor-size
   ls -l ~/.icons/Adwaita/cursors/default
+  ls -l ~/.icons/default/index.theme
+  echo "$XCURSOR_THEME $XCURSOR_SIZE"
   ```
 - 如果仍然异常，确认没有其他配置把主题改回未安装的 Breeze：
   ```bash
@@ -634,19 +638,22 @@ powerprofilesctl set balanced
   grep -n -i cursor ~/.config/gtk-3.0/settings.ini ~/.config/gtk-4.0/settings.ini
   ```
 
-GNOME 扩展：
+GNOME 扩展（仅启用 GNOME 时）：
 
-- 由 `common/home/gnome.nix` 的 `programs.gnome-shell.extensions` 管理；
-- 扩展包使用 `pkgs.gnome50Extensions`；不要直接用联合集
-  `pkgs.gnomeExtensions`，它可能被 GNOME 51 版本覆盖；
-- 当前启用：
+- 默认 Niri 会话不导入 `common/home/gnome.nix`，AppIndicator/kimpanel 不会安装或
+  启用；Niri/DMS 下输入法继续使用系统 fcitx5 Wayland 前端。
+- 可选 GNOME 由 `common/home/gnome.nix` 的 `programs.gnome-shell.extensions`
+  管理；启用步骤见 `doc/desktops/gnome.md`。
+- 扩展包使用 `pkgs.gnome51Extensions`（当前 GNOME Shell 51.1）；不要直接用
+  联合集 `pkgs.gnomeExtensions`，升级时可能选到不兼容的版本。
+- 启用 GNOME 时会启用：
   - `appindicatorsupport@rgcjonas.gmail.com`：顶栏显示后台应用/托盘图标；
-  - `kimpanel@kde.org`：fcitx5 输入法面板（原手工安装，已迁移）；
+  - `kimpanel@kde.org`：fcitx5 输入法面板（原手工安装，已迁移）。
 - Home Manager 会同时安装包并写入 dconf `org.gnome.shell.enabled-extensions`；
-  手工在 Extensions 应用里改启用状态会被下一次 activation 覆盖；
+  手工在 Extensions 应用里改启用状态会被下一次 activation 覆盖。
 - 旧的用户级 kimpanel 目录会在 activation 时改名为
-  `kimpanel@kde.org.manual-backup.<时间戳>`；
-- 检查：
+  `kimpanel@kde.org.manual-backup.<时间戳>`。
+- 检查（启用 GNOME 后）：
   ```bash
   gnome-extensions list --enabled
   gsettings get org.gnome.shell enabled-extensions
@@ -658,8 +665,8 @@ GNOME 扩展：
 
 - 外部鼠标是 `MicLink AiMouse`（USB 无线），旧 KDE/KWin 日志曾出现
   `event processing lagging behind by 46ms`。先换鼠标/换 USB 口对比，
-  排除无线接收器/硬件问题；GNOME 下可查
-  `journalctl --user -b | grep -i mutter`。
+  排除无线接收器/硬件问题；Niri 下查 `journalctl --user-unit niri -b`，
+  DMS 相关查 `journalctl --user -b | grep -i -E 'dms|quickshell'`。
 - `rtw88_8822be` 有大量 PCIe AER correctable 错误（本次检查约 19035 条）。
   这是 Realtek Wi-Fi 网卡的 PCIe/ASPM 问题，可能造成日志刷屏和偶发卡顿。
   可测试内核参数：
@@ -670,8 +677,8 @@ GNOME 扩展：
 
   代价是功耗可能略增；先确认问题是否与 Wi-Fi/PCIe 相关，再保留。
   如果错误持续且影响使用，检查网卡是否松动/更换网卡。
-- GNOME/Mutter 当前使用 OpenGL ES / Intel UHD 620，硬件合成正常，
-  不是软件渲染。
+- Niri/DMS 当前在 Intel UHD 620 上运行；若有卡顿，先看 Niri 日志是否提示
+  软件渲染/EGL 问题，并对比 DMS 与 bare Niri 的差异。
 - 屏幕是 1920x1080 @ 60Hz，缩放 1.25；如仍觉得卡，可临时试 1.0 缩放
   或关闭部分桌面特效，以区分是缩放/特效还是输入设备问题。
 
@@ -722,8 +729,8 @@ Steam/gamescope：
 - 已启用 NixOS 自带的专用 **Steam gamescope 会话**：
   - GDM 登录界面多一个 “Steam” 会话；
   - 进入后是 gamescope + Steam Big Picture；
-  - 日常使用 GNOME，工作和游戏环境分离。
-- 首次使用先在 GNOME 里完成 Steam 登录、Steam Play/Proton、下载、
+  - 日常使用 Niri，工作和游戏环境分离。
+- 首次使用先在 Niri 里完成 Steam 登录、Steam Play/Proton、下载、
   手柄和界面设置；配置对 Steam 会话共享。
 - 普通桌面也可以按需使用 gamescope：
 
@@ -741,13 +748,13 @@ gamescope -W 1920 -H 1080 -f -r 60 -- gamemoderun mangohud %command%
 
 游戏白屏/黑屏：
 
-- 先在 GNOME 会话测试，排除 gamescope 因素。
+- 先在 Niri 会话测试，排除 gamescope 因素。
 - 2GB 独显不要用 Ultra/光追；Little Nightmares Enhanced Edition
   当前配置已改为 1280x720、Low、RT 关闭（原配置备份为
   `GameUserSettings.ini.bak-open`）。
 - 启动项使用 `DRI_PRIME=1 MESA_VK_DEVICE_SELECT=1002:699f`，
   并加 `PROTON_LOG=1`；日志在 `~/steam-<appid>.log`。
-- 仍白屏时换 Proton 版本（Experimental/9/10 或 GE），或在 GNOME
+- 仍白屏时换 Proton 版本（Experimental/9/10 或 GE），或在 Niri
   里用窗口模式 `-windowed -ResX=1280 -ResY=720` 测试。
 - 低于推荐配置的游戏（本机 dGPU 只有 2GB 显存）可能无法稳定运行。
 
@@ -780,7 +787,7 @@ Steam 下载/代理：
 退出/卡死：
 
 - **“退出到桌面/切换到桌面”是 Steam Deck 的选项；专用会话没有
-  桌面环境，选它不会回到 GNOME。**
+  桌面环境，选它不会回到 Niri。**
 - 正确退出：Big Picture → Steam 按钮 → 电源 → **退出 Steam**。
 - 无退出项或卡死：`Ctrl+Alt+F2` 到 TTY，登录后
   `loginctl list-sessions`、`loginctl terminate-session <id>`；
@@ -818,7 +825,7 @@ Flatpak：
 flatpak --version
 flatpak remotes --columns=name,url
 systemctl status flatpak-flathub-cn.service --no-pager
-systemctl --user status xdg-desktop-portal xdg-desktop-portal-kde
+systemctl --user status xdg-desktop-portal xdg-desktop-portal-gnome xdg-desktop-portal-gtk
 ```
 
 默认使用上海交大 Flathub 镜像：
@@ -848,7 +855,9 @@ flatpak run com.baidu.NetDisk
   flatpak update --user
   ```
 - 应用数据在 `~/.var/app/<应用 ID>/`。
-- 文件选择、剪贴板、截图异常时先查 XDG Portal；GNOME 已提供对应的 portal 实现。
+- 文件选择、剪贴板、截图异常时先查 XDG Portal；Niri 模块配置了
+  `xdg-desktop-portal-gnome` + `xdg-desktop-portal-gtk`（`useNautilus = false`
+  时文件选择器走 gtk）。
 - 不要把 Flathub 的安装写进 `environment.systemPackages`，两者是不同体系。
 
 ### 5.9 OpenCode / Starship
@@ -887,30 +896,33 @@ Starship：
 当前默认：
 
 ```text
-GNOME（GDM 默认会话）
+Niri + DMS（GDM 默认会话）
 Steam（gamescope + Big Picture）
 ```
 
-KDE、Niri + DMS、Hyprland 默认关闭，开关以注释形式保留：
+GNOME、KDE、Hyprland 默认关闭，开关以注释形式保留：
 
 - `common/nixos/desktop.nix`
-- `users/drinkto/default.nix`（Niri/Hyprland 的 HM imports）
+- `users/drinkto/default.nix`（当前启用 DMS/niri；Hyprland、GNOME 可选 import）
+- `common/home/appearance.nix`（通用 GTK/光标外观，默认导入）
+- `common/home/gnome.nix`（仅启用 GNOME 时导入）
 
 切换步骤：
 
 ```bash
-# 取消目标桌面的注释
+# 关闭 Niri/DMS，取消目标桌面的注释，调整 defaultSession
 sudo nixos-rebuild build --flake .#e490
 sudo nixos-rebuild switch --flake .#e490
 # 注销后在 GDM 会话菜单选择
+niri validate -c ~/.config/niri/config.kdl
 ```
 
 详细文档：
 
 - [桌面配置总览](desktops/README.md)
-- [KDE](desktops/kde.md)
-- [GNOME](desktops/gnome.md)
 - [Niri + DMS](desktops/niri.md)
+- [GNOME](desktops/gnome.md)
+- [KDE](desktops/kde.md)
 - [Hyprland](desktops/hyprland.md)
 - [Steam](desktops/steam.md)
 
@@ -921,7 +933,7 @@ sudo nixos-rebuild switch --flake .#e490
 ## 6. 之前问题的共性经验
 
 1. **先区分“声明式配置”和“应用运行态”**  
-   NixOS 管包/服务/权限；Clash Verge、GNOME、CUPS 的 GUI 状态在用户目录，
+   NixOS 管包/服务/权限；Clash Verge、Niri/DMS、CUPS 的 GUI 状态在用户目录，
    改了生成文件不等于持久化。要找应用的源配置（`verge.yaml`、`dns_config.yaml`）。
 
 2. **不要只看一个症状**  

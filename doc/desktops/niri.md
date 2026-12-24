@@ -1,68 +1,65 @@
 # Niri + DMS
 
-Niri 是可选桌面，默认关闭。启用后使用 **Niri + DankMaterialShell（DMS，
-上游已改名 Dux Shell）**。DMS 的 Nix 选项仍叫
-`programs.dank-material-shell`，命令行是 `dms`。
+Niri 是**当前默认桌面**，使用 **Niri + DankMaterialShell（DMS，Dux Shell）**。
+GDM 继续作为显示管理器，登录界面选择 **Niri** 即可进入；Steam 是第二个常驻
+游戏会话。DMS 的 Nix 模块名仍叫 `programs.dank-material-shell`，命令行是 `dms`。
 
-> 本配置不是运行时一键切换：需要打开注释、重新 build，再在 GDM 选择 Niri。
+## 当前状态
 
-## 1. 启用 Niri + DMS
+- 桌面：Niri（Wayland 可滚动平铺窗口管理器）
+- 桌面 Shell：DMS，由 Niri 的 `spawn-at-startup` 启动
+- 显示管理器：GDM
+- 默认会话：
+  ```nix
+  services.displayManager.defaultSession = "niri";
+  ```
+- 系统开关在 `common/nixos/desktop.nix`：
+  ```nix
+  programs.niri.enable = true;
+  programs.niri.useNautilus = false;
+  environment.systemPackages = [ pkgs.xwayland-satellite ];
+  ```
+- 用户配置在 `users/drinkto/default.nix`：导入
+  `inputs.dms.homeModules.dank-material-shell` 和 `./niri.nix`，并启用
+  `programs.dank-material-shell`。
+- Niri KDL 配置在 `users/drinkto/niri.nix` → Home Manager 生成
+  `~/.config/niri/config.kdl`。
 
-### 1.1 系统级开关
+## 组成与文件
 
-编辑 `common/nixos/desktop.nix`，取消注释：
-
-```nix
-programs.niri.enable = true;
-programs.niri.useNautilus = false;
+```text
+users/drinkto/niri.nix              Niri KDL 配置、DMS 启动、键位
+~/.config/niri/config.kdl           Home Manager 生成的实际配置
+~/.config/dms/settings.json         DMS 用户配置（DMS 模块管理）
+common/nixos/desktop.nix            Niri / GDM / XWayland 系统开关
+users/drinkto/default.nix           DMS/Niri imports 和模块开关
+common/home/appearance.nix          通用 GTK/光标外观（Adwaita）
 ```
 
-### 1.2 Home Manager 开关
+DMS 由 Niri 的 `spawn-at-startup` 启动，没有单独的 DMS systemd 服务。
+Niri 25.08+ 会自动集成 `PATH` 中的 `xwayland-satellite`，所以配置里不需要
+手写 `DISPLAY` 或手动启动 XWayland；Steam 和旧 X11 应用会按需启动它。
 
-编辑 `users/drinkto/default.nix`，取消这几行注释：
+`programs.niri.useNautilus = false` 表示不安装 Nautilus，文件选择器走
+`xdg-desktop-portal-gtk`；Niri 模块同时提供 `xdg-desktop-portal-gnome` 用于
+屏幕录制等集成。
 
-```nix
-inputs.dms.homeModules.dank-material-shell
-./niri.nix
-```
-
-同时取消：
-
-```nix
-programs.dank-material-shell = {
-  enable = true;
-  enableSystemMonitoring = true;
-  enableCalendarEvents = false;
-};
-```
-
-### 1.3 构建并登录
+## 构建与登录
 
 ```bash
 sudo nixos-rebuild build --flake .#e490
 sudo nixos-rebuild switch --flake .#e490
 ```
 
-注销后在 GDM 会话菜单选择 **Niri**。默认会话仍是 GNOME；如果想让 Niri
-默认登录：
+切换后注销/重启，在 GDM 选择 **Niri**。默认会话已经是 Niri，正常登录即可。
 
-```nix
-services.displayManager.defaultSession = "niri";
+验证 Niri 配置（配置有误时构建后先检查）：
+
+```bash
+niri validate -c ~/.config/niri/config.kdl
 ```
 
-## 2. 启用后的结构
-
-```text
-users/drinkto/niri.nix              Niri KDL 配置、DMS 启动、键位
-~/.config/niri/config.kdl           Home Manager 生成的实际配置
-~/.config/dms/settings.json         DMS 用户配置
-common/nixos/desktop.nix            Niri 系统开关（注释）
-users/drinkto/default.nix           DMS/Niri imports（注释）
-```
-
-DMS 由 Niri 的 `spawn-at-startup` 启动，没有单独的 DMS systemd 服务。
-
-## 3. Niri 的核心概念
+## Niri 的核心概念
 
 Niri 是**可滚动平铺窗口管理器**：
 
@@ -71,9 +68,9 @@ Niri 是**可滚动平铺窗口管理器**：
 - 左右切换列，上下切换同列窗口；
 - 工作区是动态的；
 - 用 Overview 总览窗口和工作区；
-- 配置里的 `Mod` 在 TTY 会话中等于 **Super（Windows）键**。
+- 配置里的 `Mod` 在默认配置中等于 **Super（Windows）键**。
 
-## 4. 默认快捷键
+## 默认快捷键
 
 这些键位来自 `users/drinkto/niri.nix`。
 
@@ -131,7 +128,7 @@ Niri 是**可滚动平铺窗口管理器**：
 | `Win+Escape` | 暂停/恢复 Niri 快捷键 |
 | `Win+Shift+E` | 退出 Niri（确认） |
 
-## 5. DMS
+## DMS
 
 DMS 提供：
 
@@ -158,7 +155,7 @@ dms run
 
 能启动说明包正常，再检查 Niri 的 `spawn-at-startup` 和会话环境。
 
-## 6. 配置修改
+## 修改 Niri 配置
 
 实际配置文件：
 
@@ -179,7 +176,7 @@ niri validate -c ~/.config/niri/config.kdl
 sudo nixos-rebuild switch --flake .#e490
 ```
 
-Niri 通常会自动重载配置；没有生效时重新登录。
+Niri 通常会自动重载配置；没有生效时注销重新登录。
 
 查看设备/窗口/工作区：
 
@@ -187,11 +184,18 @@ Niri 通常会自动重载配置；没有生效时重新登录。
 niri msg outputs
 niri msg windows
 niri msg workspaces
+journalctl --user-unit=niri -b
 ```
 
-## 7. 输入与触摸板
+## 输入法
 
-Niri 直接读取 libinput，KDE/GNOME 的触摸板设置 **不会**自动作用于 Niri。  
+输入法仍是系统级 fcitx5 + Rime，Wayland 前端由 `common/nixos/ime.nix` 启用。
+Niri 下不需要 GNOME Shell 扩展的 kimpanel：`common/home/gnome.nix` 的
+AppIndicator/kimpanel 只在重新启用 GNOME 时导入，不会影响 Niri。
+
+## 输入与触摸板
+
+Niri 直接读取 libinput，KDE/GNOME 的触摸板设置 **不会**自动作用于 Niri。
 输入设置在 `users/drinkto/niri.nix` 的 `input` 段：
 
 ```kdl
@@ -205,26 +209,39 @@ input {
 如果误触或拖拽异常，可以先删除 `tap`，只使用物理点击；必要时调整
 `accel-profile`。
 
-## 8. 关闭 Niri
+## 关闭或切换 Niri
 
 1. 注销；
-2. GDM 选择 GNOME；
-3. 注释掉 `common/nixos/desktop.nix` 和 `users/drinkto/default.nix` 中的
-   Niri/DMS 块；
-4. 重新 build/switch。
+2. 在 GDM 选择目标会话，或按 `Ctrl+Alt+F2` 进 TTY 修改配置；
+3. 在 `common/nixos/desktop.nix` 注释/关闭 `programs.niri.enable`；
+4. 在 `users/drinkto/default.nix` 注释 DMS/niri imports 和
+   `programs.dank-material-shell` 块（如果目标桌面不需要 DMS）；
+5. 启用目标桌面并把 `defaultSession` 改为对应值，重新 build/switch。
 
-Niri/DMS 的用户数据不会自动删除。
+Niri/DMS 的用户数据不会自动删除。Niri 与 GNOME/KDE/Hyprland 不要同时作为
+默认会话；一次只运行一个 compositor，注销后再切换。
 
-## 9. 故障排查
+## 故障排查
 
 ### 登录后黑屏/回 GDM
 
 ```bash
 journalctl --user -b | grep -i niri
+journalctl --user-unit=niri -b
 niri validate -c ~/.config/niri/config.kdl
 ```
 
-配置错误时从 TTY 修改 `users/drinkto/niri.nix`，或回 GDM 选 GNOME。
+配置错误时从 TTY 修改 `users/drinkto/niri.nix`，或按 `Ctrl+Alt+F2` 登录修复。
+
+### X11 应用无法启动
+
+Niri 通过 `xwayland-satellite` 支持 XWayland。确认系统包里有
+`xwayland-satellite`，并查看 Niri 日志是否出现 X11 socket：
+
+```bash
+command -v xwayland-satellite
+journalctl --user-unit=niri -b | grep -i -E 'X11|xwayland'
+```
 
 ### `Win+D` 没反应
 
@@ -235,14 +252,9 @@ dms ipc call spotlight toggle
 
 如果第二条命令能打开启动器，检查 Niri 配置是否被覆盖。
 
-### 多桌面冲突
-
-Niri 和 GNOME 可以同时安装，但一次只运行一个桌面。注销后再切换，不要在同一
-用户会话里同时启动多个 compositor。
-
 ### DMS 依赖
 
-Niri 的 `spawn-at-startup` 使用 DMS 包路径；如果未取消
-`inputs.dms.homeModules.dank-material-shell` 和
+Niri 的 `spawn-at-startup` 使用 DMS 包路径；如果未导入
+`inputs.dms.homeModules.dank-material-shell` 或未启用
 `programs.dank-material-shell.enable`，Niri 配置会引用不到 DMS，构建或
-启动会失败。
+启动会失败。DMS 输入固定在 flake 的 `dms` rev，升级时手动更新并验证。

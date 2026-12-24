@@ -9,23 +9,24 @@
   # 包分组来自 settings/packages.nix；system 组由 core.nix 安装到系统。
   packages = settings.packages {inherit pkgs;};
 in {
-  # 所有用户共享的 git/starship/home-manager 基础。
-  # 可选会话默认不导入；需要 Niri + DMS 时取消下面三行注释，
-  # 并在 common/nixos/desktop.nix 取消 Niri 的系统级开关。
+  # 所有用户共享的 git/外观/shell/home-manager 基础。
+  # 当前默认桌面为 Niri + DMS；Hyprland 和 GNOME 为可选模块。
   imports = [
     ../../common/home
     ./obsidian-appimage.nix
-    # inputs.dms.homeModules.dank-material-shell
-    # ./niri.nix
+    inputs.dms.homeModules.dank-material-shell
+    ./niri.nix
     # ./hyprland.nix
+    # ../../common/home/gnome.nix
   ];
 
-  # 可选：Niri + DMS。与上面的 import 一起取消注释。
-  # programs.dank-material-shell = {
-  #   enable = true;
-  #   enableSystemMonitoring = true;
-  #   enableCalendarEvents = false;
-  # };
+  # 当前默认：Niri + DMS。DMS 由 users/drinkto/niri.nix 的
+  # spawn-at-startup 启动；可选 Hyprland 也复用同一份 DMS 配置。
+  programs.dank-material-shell = {
+    enable = true;
+    enableSystemMonitoring = true;
+    enableCalendarEvents = false;
+  };
 
   home = {
     username = "drinkto";
@@ -73,7 +74,7 @@ in {
         - { when: has_menu, accept: period, send: Page_Down }
   '';
 
-  # Ghostty 的官方 desktop 文件设置 DBusActivatable=true，KDE 会通过
+  # Ghostty 的官方 desktop 文件设置 DBusActivatable=true，桌面环境会通过
   # systemd 的 app-com.mitchellh.ghostty.service 启动它。systemd 262 使用
   # Type=notify-reload 并要求 SIGUSR2，而 Ghostty 1.3.1 不处理该信号，
   # 所以首次启动失败、第二次才成功。用用户级 desktop 覆盖为直接 Exec 启动。

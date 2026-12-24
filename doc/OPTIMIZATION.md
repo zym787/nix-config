@@ -1,6 +1,6 @@
 # 优化与整改路线
 
-> **状态（2026-11-08）**：当前默认启用 **GNOME + GDM + Steam**；KDE/Niri/Hyprland
+> **状态（2026-12-24）**：当前默认启用 **Niri + DMS + GDM + Steam**；GNOME/KDE/Hyprland
 > 通过注释开关手动启用。已移除 Denial、Wayland 冗余组件和 nixpkgs 版 Obsidian，
 > 改用官方 AppImage；OpenCode TUI 和 Desktop 都保留；Flatpak 使用国内镜像并安装
 > 百度网盘。桌面细节见 `doc/desktops/`。
@@ -34,11 +34,11 @@
 
 | # | 问题 | 位置 | 严重 | 阶段 | 状态 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| D1 | Plasma、GNOME、Hyprland、niri 同时启用：闭包大；askpass 冲突只能靠 `mkForce` 压住；portal 有 gnome/gtk/kde 三套，`gtk` 还重复；gnome-keyring 和 kwallet 同时启用 | 已移除 `desktop-sessions.nix`；默认仅 GNOME+Steam | 🟡 | P1 | ✅ |
+| D1 | Plasma、GNOME、Hyprland、niri 同时启用：闭包大；askpass 冲突只能靠 `mkForce` 压住；portal 有 gnome/gtk/kde 三套，`gtk` 还重复；gnome-keyring 和 kwallet 同时启用 | 已移除 `desktop-sessions.nix`；默认仅 Niri+DMS+Steam | 🟡 | P1 | ✅ |
 | D2 | `plasma6.enable` 写了两次 | 已合并到 `desktop.nix` | 🟢 | P0 | ✅ |
-| D3 | 注释过时："桌面环境：KDE Plasma 6"、"日常仍默认 Plasma"，实际默认会话是 niri；"xserver 是为了 XWayland"的说法不对 | 桌面状态与注释已按 GNOME 默认重写 | 🟢 | P0 | ✅ |
-| D4 | `services.libinput` 只对 X11 生效，niri/KWin/GNOME 下都不起作用，niri 里又重复配置了触控板 | 保留为 X11/GNOME 兜底；可选 Niri 已独立配置 | 🟢 | P1 | ◐ |
-| D5 | niri 的 KDL 配置是纯字符串，写错要到登录才发现 | 可选 Niri 配置保留，启用前需 `niri validate` | 🟡 | P3 | ◐ |
+| D3 | 注释过时："桌面环境：KDE Plasma 6"、"日常仍默认 Plasma"，实际默认会话是 niri；"xserver 是为了 XWayland"的说法不对 | 桌面状态与注释已按 Niri 默认重写 | 🟢 | P0 | ✅ |
+| D4 | `services.libinput` 只对 X11 生效，niri/KWin/GNOME 下都不起作用，niri 里又重复配置了触控板 | 保留为 X11 兜底；默认 Niri 已独立配置输入 | 🟢 | P1 | ◐ |
+| D5 | niri 的 KDL 配置是纯字符串，写错要到登录才发现 | Niri 已默认启用；构建/修改后执行 `niri validate` 校验 | 🟡 | P3 | ◐ |
 
 ### 1.3 包与功能
 
@@ -63,7 +63,7 @@
 
 | # | 问题 | 位置 | 严重 | 阶段 | 状态 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| E1 | `dms`/`denial` 用 `?rev=` 写死，`nix flake update` 不会更新它们，也没写锁定原因 | Denial 已移除；DMS 仍固定 revision 作为可选 Niri/Hyprland 依赖 | 🟡 | P1 | ◐ |
+| E1 | `dms`/`denial` 用 `?rev=` 写死，`nix flake update` 不会更新它们，也没写锁定原因 | Denial 已移除；DMS 固定 revision，作为默认 Niri（及可选 Hyprland）依赖 | 🟡 | P1 | ◐ |
 | E2 | denial 没有 follows，lock 里共三份 nixpkgs；`programs.denial.enable = false`，但模块仍无条件 import，每次 eval 都要拉源码 | 已移除 Denial 输入/module/cache | 🟡 | P1 | ✅ |
 | E3 | CI 只做 eval，不 build；GitHub runner 在海外，却优先走 TUNA 镜像；每个分支都触发 | `.github/workflows/flake_evaltests.yml` | 🟡 | P3 | ⬜ |
 | E4 | pre-commit 执行 `nix fmt` 后 `git add`，会把没暂存的改动也一起提交 | `.githooks/pre-commit:36` | 🔴 | P0 | ⬜ |
@@ -205,12 +205,12 @@ services.openssh = {
 
 当前不再使用 `desktop-sessions.nix`：
 
-- 默认只启用 GNOME 和 Steam；
-- GNOME、Niri + DMS、Hyprland 以注释开关保留在
+- 默认只启用 Niri + DMS 和 Steam；
+- GNOME、KDE、Hyprland 以注释开关保留在
   `common/nixos/desktop.nix`；
-- Niri/Hyprland 的 Home Manager imports 和 DMS 配置在
-  `users/drinkto/default.nix` 中同样是注释；
-- 启用时手动取消注释并 rebuild，不做运行时一键切换；
+- Niri/DMS 的 Home Manager imports 在 `users/drinkto/default.nix` 中启用，
+  GNOME/Hyprland imports 为注释；
+- 切换时手动取消注释并 rebuild，不做运行时一键切换；
 - 完整操作见 `doc/desktops/README.md`。
 
 这样可以减少默认闭包、portal 冲突、GDM 会话数量和 Home Manager
@@ -225,7 +225,7 @@ waybar mako waypaper hyprlock swaybg swaylock-effects
 swayidle wlogout wlsunset fuzzel uwsm rofi tofi
 ```
 
-GNOME 默认会话不再依赖这些额外组件；可选桌面需要时再单独加回。
+Niri + DMS 默认会话不再依赖这些额外组件；可选桌面需要时再单独加回。
 
 ### P1-3. 清理无效和重复的包（P5）
 
@@ -254,8 +254,8 @@ assertions = [{
 ### P1-6. Flake 输入整理（已完成）
 
 - 已移除 DenialWM 的 flake 输入、NixOS module、Cachix substituter 和公钥；
-- 保留 `dms` 输入仅供可选的 Niri/Hyprland 使用，默认不导入、不构建；
-- DMS 输入保持固定 revision，升级时手动更新并在可选桌面下验证；
+- `dms` 输入作为默认 Niri（以及可选 Hyprland）的依赖；
+- DMS 输入保持固定 revision，升级时手动更新并在 Niri/Hyprland 下验证；
 - 减少默认闭包和外部供应链，避免 Flutter engine 首次构建拖慢系统构建。
 
 ### P1-7. 壁纸与检查源（E5）

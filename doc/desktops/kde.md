@@ -1,23 +1,24 @@
 # KDE Plasma（可选）
 
-KDE Plasma 当前**默认关闭**，GDM 默认进入 GNOME。KDE 仅作为注释开关保留，
-需要时手动启用并 build。
+KDE Plasma 当前**默认关闭**。默认桌面是 Niri + DMS；GDM 作为显示管理器，
+默认会话指向 Niri。KDE 仅作为注释开关保留。
 
 ## 当前状态
 
-- 桌面：KDE Plasma 6
+- 桌面：KDE Plasma 6（可选）
 - 显示管理器：GDM
-- 默认会话：GNOME（`defaultSession = "gnome"`）
+- 默认会话：Niri（`defaultSession = "niri"`）
 - KDE 系统级开关在 `common/nixos/desktop.nix` 中注释
-- KDE 与 Steam 都可以在 GDM 选择；当前只默认启用 GNOME + Steam
+- KDE 与 Steam 都可以在 GDM 选择；当前只默认启用 Niri + Steam
 
 ## 启用 KDE
 
 编辑 `common/nixos/desktop.nix`：
 
-1. 注释 GNOME：
+1. 关闭 Niri：
    ```nix
-   # services.desktopManager.gnome.enable = true;
+   # programs.niri.enable = true;
+   # programs.niri.useNautilus = false;
    ```
 2. 取消 KDE 注释：
    ```nix
@@ -27,15 +28,33 @@ KDE Plasma 当前**默认关闭**，GDM 默认进入 GNOME。KDE 仅作为注释
    ```nix
    services.displayManager.defaultSession = "plasma";
    ```
-4. 构建并切换：
-   ```bash
-   sudo nixos-rebuild build --flake .#e490
-   sudo nixos-rebuild switch --flake .#e490
-   ```
-5. 注销，在 GDM 选择 **Plasma**。
 
-> 不建议同时启用 KDE 和 GNOME。两者会争抢 SSH askpass/portal，
-> 需要额外处理 `programs.ssh.askPassword` 和 portal 配置。
+编辑 `users/drinkto/default.nix`，如果当前启用了 Niri + DMS，切换到 KDE 时
+建议注释掉 Niri/DMS 相关模块：
+
+```nix
+# inputs.dms.homeModules.dank-material-shell
+# ./niri.nix
+```
+
+```nix
+# programs.dank-material-shell = {
+#   enable = true;
+#   ...
+# };
+```
+
+然后构建并切换：
+
+```bash
+sudo nixos-rebuild build --flake .#e490
+sudo nixos-rebuild switch --flake .#e490
+```
+
+注销，在 GDM 选择 **Plasma**。
+
+> 不建议同时启用 KDE 和 GNOME。两者会争抢 SSH askpass/portal；
+> 同时启用多个桌面时也会增加 portal、keyring 和闭包冲突。
 
 ### 可选：KDE 使用 SDDM
 
@@ -53,9 +72,10 @@ services.displayManager.defaultSession = "plasma";
 ## 相关配置
 
 ```text
-common/nixos/desktop.nix     GDM / KDE 开关 / libinput
+common/nixos/desktop.nix     GDM / Niri / KDE 开关 / libinput
 common/nixos/audio.nix       PipeWire
 common/nixos/ime.nix         fcitx5 + Rime
+users/drinkto/niri.nix       Niri + DMS 配置
 users/drinkto/default.nix    用户级配置
 ```
 
@@ -71,9 +91,9 @@ KDE 运行时设置由 KDE 自己保存：
 
 ## X11 / Wayland
 
-`services.xserver.enable = true` 仍然保留，主要用于 XWayland、GDM 和
-需要 X11 的兼容应用。登录时如果 GDM 显示 X11 选项，可以用
-**Plasma (X11)** 做兼容性排查；日常使用 Wayland。
+`services.xserver.enable = true` 仍然保留，主要用于 GDM/XWayland 和需要 X11
+的兼容应用。登录时如果 GDM 显示 X11 选项，可以用 **Plasma (X11)** 做兼容性
+排查；日常使用 Wayland。
 
 ## 输入设备
 
@@ -84,13 +104,18 @@ KDE Wayland 下实际由 KDE 系统设置管理：
 系统设置 → 输入设备 → 鼠标和触摸板
 ```
 
+Niri 默认会话下则使用 `users/drinkto/niri.nix` 的输入配置。
+
 ## 关闭 KDE
 
 1. 注销到 GDM；
-2. 选择 GNOME 或 Steam；
+2. 选择 Niri 或 Steam；
 3. 注释 `services.desktopManager.plasma6.enable`；
-4. 恢复 GNOME 开关和 `defaultSession = "gnome"`；
-5. 重新 build/switch。
+4. 恢复 `programs.niri.enable = true`、`programs.niri.useNautilus = false` 和
+   `defaultSession = "niri"`；
+5. 在 `users/drinkto/default.nix` 恢复 DMS/niri imports 和
+   `programs.dank-material-shell`；
+6. 重新 build/switch。
 
 KDE 用户数据不会自动删除。
 
@@ -104,4 +129,4 @@ journalctl --user -b | grep -i -E 'kwin|plasma|gdm'
 cat ~/.config/kcminputrc
 ```
 
-如果 KDE 登录失败，GDM 选择 GNOME/Steam，或按 `Ctrl+Alt+F2` 进 TTY 修复。
+如果 KDE 登录失败，GDM 选择 Niri/Steam，或按 `Ctrl+Alt+F2` 进 TTY 修复。

@@ -1,31 +1,36 @@
-# 桌面环境：GNOME + GDM + Wayland（XWayland 兼容 X11 应用）。
-{...}: {
-  # 实际会话是 GNOME Wayland；services.xserver 仍开启是为了 XWayland。
+# 桌面环境：Niri + DMS + GDM + Wayland（XWayland 兼容 X11 应用）。
+{pkgs, ...}: {
+  # 实际会话是 Niri Wayland；services.xserver 仍开启是为了 GDM/XWayland。
   services.xserver.enable = true;
 
-  # GNOME 官方配套 GDM；SDDM 已停用，避免两个显示管理器冲突。
-  services.desktopManager.gnome.enable = true;
+  # 显示管理器继续使用 GDM；默认会话由 Niri 提供。
   services.displayManager.gdm.enable = true;
   services.displayManager.sddm.enable = false;
-  services.displayManager.defaultSession = "gnome";
+  services.displayManager.defaultSession = "niri";
 
-  # KDE Plasma 已完全注释；需要切回 KDE 时取消这一行，并同时关闭 GNOME。
-  # services.desktopManager.plasma6.enable = true;
+  # 默认桌面：Niri（可滚动平铺窗口管理器）。
+  programs.niri.enable = true;
+  programs.niri.useNautilus = false;
 
-  # 可选桌面会话（默认注释）：
-  # 取消对应块后执行 sudo nixos-rebuild switch --flake .#e490。
+  # Niri 25.08+ 会自动集成 PATH 中的 xwayland-satellite，
+  # 让 Steam 和旧 X11 应用无需手写 DISPLAY 或手动启动 XWayland。
+  environment.systemPackages = [pkgs.xwayland-satellite];
+
+  # 可选桌面（默认关闭）；切换前先关闭 Niri，并同步调整用户 imports：
+  # users/drinkto/default.nix 的 DMS/niri 配置。
   #
-  # Niri（还需在 users/drinkto/default.nix 取消 DMS/niri imports）：
-  # programs.niri.enable = true;
-  # programs.niri.useNautilus = false;
+  # GNOME（还需取消 users/drinkto/default.nix 的 ../../common/home/gnome.nix）：
+  # services.desktopManager.gnome.enable = true;
+  #
+  # KDE Plasma：
+  # services.desktopManager.plasma6.enable = true;
   #
   # Hyprland（还需取消 users/drinkto/default.nix 的 hyprland import）：
   # programs.hyprland.enable = true;
   # programs.hyprland.withUWSM = true;
 
   # 鼠标/触控板设置：主要作为 X11/Xorg 的 fallback。
-  # GNOME Wayland 下触摸板、手势、轻触点击由 GNOME 控制中心管理，
-  # 这里的一些选项不会直接覆盖 Mutter 的运行时设置。
+  # Niri 的输入由 users/drinkto/niri.nix 管理，这里的选项不会覆盖 Niri。
   services.libinput = {
     enable = true;
 

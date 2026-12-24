@@ -1,4 +1,5 @@
-# GNOME 用户级外观与 Shell 扩展。
+# GNOME 可选配置：Shell 扩展。仅在系统启用 GNOME 并导入本文件时使用。
+# 默认桌面是 Niri；启用步骤见 doc/desktops/gnome.md。
 {
   pkgs,
   lib,
@@ -9,12 +10,12 @@
   programs.gnome-shell = {
     enable = true;
     extensions = [
-      # 用 GNOME 50 专用集合：pkgs.gnomeExtensions 是 49/50/51 的联合集，
-      # 会被 GNOME 51 的 kimpanel v94 覆盖，而 v94 只声明支持 51。
+      # 当前 nixpkgs 的 GNOME Shell 是 51；使用 gnome51Extensions，
+      # 避免联合集 gnomeExtensions 在版本升级时选到不兼容的扩展版本。
       # 状态栏托盘：AppIndicator、KStatusNotifierItem 和 legacy tray。
-      {package = pkgs.gnome50Extensions."appindicatorsupport@rgcjonas.gmail.com";}
+      {package = pkgs.gnome51Extensions."appindicatorsupport@rgcjonas.gmail.com";}
       # 输入法面板：原手工安装的 kimpanel@kde.org。
-      {package = pkgs.gnome50Extensions."kimpanel@kde.org";}
+      {package = pkgs.gnome51Extensions."kimpanel@kde.org";}
     ];
   };
 
@@ -26,28 +27,4 @@
       mv "$legacy" "$legacy.manual-backup.$(${pkgs.coreutils}/bin/date +%Y%m%d%H%M%S)"
     fi
   '';
-
-  # KDE 的 breeze_cursors 在禁用 KDE 后不再位于 XDG_DATA_DIRS，
-  # 继续引用会显示灰色方块/没有指针。统一改回 GNOME 自带的 Adwaita。
-  home.pointerCursor = {
-    enable = true;
-    name = "Adwaita";
-    package = pkgs.adwaita-icon-theme;
-    size = 24;
-    gtk.enable = true;
-    x11.enable = true;
-  };
-
-  gtk = {
-    enable = true;
-    font = {
-      name = "Fira Code";
-      size = 10;
-    };
-    iconTheme = {
-      name = "Adwaita";
-      package = pkgs.adwaita-icon-theme;
-    };
-    colorScheme = "dark";
-  };
 }

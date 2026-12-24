@@ -19,6 +19,6 @@
   # 确保 AMD 独显驱动加载；Intel i915 由内核自动加载。
   boot.kernelModules = ["amdgpu"];
 
-  # KDE 可以通过 switcheroo-control 选择“使用独显启动”。
+  # Niri 下用 switcherooctl；可选 KDE 可在应用菜单选择“使用独显启动”。
   services.switcherooControl.enable = true;
 }

@@ -31,7 +31,7 @@
 ├── users/                        # 按“人”组织，与 hosts 正交
 │   └── drinkto/                  # 当前唯一用户
 │       ├── default.nix
-│       ├── niri.nix              # 可选 Niri + DMS 配置（默认不 import）
+│       ├── niri.nix              # Niri + DMS 配置（当前默认启用）
 │       ├── hyprland.nix          # 可选 Hyprland 配置（默认不 import）
 │       └── obsidian-appimage.nix # Obsidian 官方 AppImage 启动器
 │   # 计划中：drinkto-dev/、sega/ 等
@@ -41,7 +41,7 @@
 │   │   ├── network.nix
 │   │   ├── proxy.nix             # Clash Verge Rev（Mihomo / TUN）
 │   │   ├── bluetooth.nix         # BlueZ + 开机上电
-│   │   ├── desktop.nix           # GDM / GNOME / libinput；KDE/其他桌面注释开关
+│   │   ├── desktop.nix           # GDM / Niri / libinput；GNOME/KDE/Hyprland 注释开关
 │   │   ├── graphics.nix          # Intel/AMD GPU、32-bit Vulkan、switcheroo
 │   │   ├── gaming.nix            # Steam / GameMode / MangoHud / gamescope
 │   │   ├── audio.nix             # PipeWire
@@ -52,8 +52,9 @@
 │   │   └── systemd.nix           # fwupd；不覆盖 kde-baloo
 │   └── home/                     # 所有用户共享的用户级基础
 │       ├── default.nix           # imports 下列模块
+│       ├── appearance.nix        # 通用 GTK / 光标外观（Adwaita）
 │       ├── git.nix
-│       ├── gnome.nix             # GNOME 外观 / 光标图标 / Shell 扩展
+│       ├── gnome.nix             # 可选 GNOME Shell 扩展（默认不 import）
 │       └── shell.nix             # zsh / oh-my-zsh / starship
 ├── doc/
 │   ├── desktops/                 # KDE/GNOME/Niri/Hyprland/Steam 分桌面文档
@@ -66,8 +67,8 @@
 └── wallpapers/
 ```
 
-> **当前桌面状态**：GNOME + GDM 为默认会话，Steam gamescope 始终保留；
-> KDE/Niri/Hyprland 默认关闭，通过 `desktop.nix` 和用户 imports 的注释开关
+> **当前桌面状态**：Niri + DMS + GDM 为默认会话，Steam gamescope 始终保留；
+> GNOME/KDE/Hyprland 默认关闭，通过 `desktop.nix` 和用户 imports 的注释开关
 > 手动启用。完整说明见 `doc/desktops/README.md`。
 
 ## 3. 分层职责

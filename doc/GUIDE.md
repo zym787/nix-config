@@ -2,7 +2,7 @@
 > + `common/{nixos,home}` + `settings/`，构建命令 `sudo nixos-rebuild build --flake .#e490`。
 > 文中的 `pc-main`、`alice` 等是占位名；实际执行顺序以 `doc/OPTIMIZATION.md` 和迁移记录为准。
 >
-> 当前桌面为 GNOME + Steam；KDE/Niri/Hyprland 是注释开关，启用与键位
+> 当前桌面为 Niri + DMS + Steam；GNOME/KDE/Hyprland 是注释开关，启用与键位
 > 见 `doc/desktops/README.md` 及各桌面文档。本文不重复桌面操作细节。
 
 在多设备与多用户并存的真实场景里（涵盖笔记本、桌面 PC、SBC 单板计算机，且单台设备上可能同时有日常使用、嵌入式开发、娱乐等多个账号），**最核心的难点是理清“机器”与“人”的边界**。八份优秀配置的共同经验是：**`hosts/` 管机器，`users/` 管人，两者完全正交**；而新手最容易犯的错误，是把用户配置焊死在主机目录里，导致换机或加人只能复制粘贴。
@@ -68,7 +68,7 @@
 │   │   ├── network.nix
 │   │   ├── proxy.nix             # Clash Verge Rev（Mihomo / TUN）
 │   │   ├── bluetooth.nix         # BlueZ + 开机上电
-│   │   ├── desktop.nix           # Wayland/XWayland / GDM / GNOME
+│   │   ├── desktop.nix           # Wayland/XWayland / GDM / Niri
 │   │   ├── graphics.nix          # Intel/AMD GPU、32-bit Vulkan、switcheroo
 │   │   ├── gaming.nix            # Steam / GameMode / MangoHud / gamescope
 │   │   ├── audio.nix
@@ -79,7 +79,9 @@
 │   │   └── systemd.nix
 │   └── home/                     # 所有用户共享的用户级基础
 │       ├── default.nix           # imports 下列模块
+│       ├── appearance.nix        # 通用 GTK/光标外观
 │       ├── git.nix
+│       ├── gnome.nix             # 可选 GNOME Shell 扩展
 │       └── shell.nix
 ├── modules/                      # 可选、按需启用的模块（当前未创建）
 │   ├── nixos/                    # 系统级可选模块（steam / gaming / clash）
@@ -169,8 +171,8 @@ in {
 { ... }:
 {
   imports = [
+    ./appearance.nix
     ./git.nix
-    ./gnome.nix
     ./shell.nix
   ];
   programs.home-manager.enable = true;
@@ -344,7 +346,7 @@ git mv nixos/hardware-configuration.nix hosts/e490/hardware-configuration.nix
 
 1. `core.nix`：`nix.settings`、`nixpkgs.config`、`boot.loader`、`nix.gc`
 2. `network.nix`：`hostName`（先留空，迁到主机变量）、`networkmanager`、`firewall`
-3. `desktop.nix`：`xserver`、`gdm`、`plasma6`
+3. `desktop.nix`：`xserver`、`gdm`、`niri`、`plasma6`
 4. `audio.nix`：`pipewire`、`pulseaudio.enable = false`
 5. `fonts.nix`
 6. `ime.nix`

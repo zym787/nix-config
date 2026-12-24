@@ -8,9 +8,10 @@
 - 当前主机：`e490`；当前用户：`drinkto`
 - 构建：`sudo nixos-rebuild build --flake .#e490`
 - 切换：`sudo nixos-rebuild switch --flake .#e490`
-- 当前桌面：**GNOME + GDM（默认）+ Steam gamescope**
-- GNOME 外观/扩展：`common/home/gnome.nix`（Adwaita 光标、AppIndicator、kimpanel）
-- KDE、Niri + DMS、Hyprland：默认关闭，只在 `common/nixos/desktop.nix` 和
+- 当前桌面：**Niri + DMS + GDM（默认）+ Steam gamescope**
+- 通用 GTK/光标外观：`common/home/appearance.nix`
+- GNOME 可选：`common/home/gnome.nix`（仅在启用 GNOME 时导入，含 AppIndicator/kimpanel）
+- GNOME、KDE、Hyprland：默认关闭，只在 `common/nixos/desktop.nix` 和
   `users/drinkto/default.nix` 中保留注释开关；属于手动 build 切换
 - 桌面文档入口：`doc/desktops/README.md`
 - Obsidian：不使用 nixpkgs 包；官方 AppImage 放在
