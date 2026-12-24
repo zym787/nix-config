@@ -37,6 +37,7 @@
     gnumake
     gcc-arm-embedded
     alejandra
+    just
     python313
     nodejs
 

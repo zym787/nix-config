@@ -1,4 +1,4 @@
-# 常用命令入口；没有 nix develop 时也可直接运行对应 nix 命令。
+# 常用命令入口；just 已加入用户环境，也可在 nix develop 中运行。
 default:
     @just --list
 
