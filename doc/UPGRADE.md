@@ -1,0 +1,120 @@
+# 升级与维护手册
+
+本文件说明如何安全更新 NixOS、Home Manager 和自定义 input。原则是：
+**先在分支上验证，再构建，再由用户确认 switch；失败可回滚。**
+
+## 1. 升级前
+
+1. 确认工作区干净，记录当前代际：
+   ```bash
+   git status
+   nix flake metadata
+   nixos-rebuild list-generations | head
+   ```
+2. 查看 `doc/WORKAROUNDS.md` 中当前 workaround 是否满足移除条件。
+3. 阅读 NixOS / Home Manager / Niri / DMS 的升级说明（至少检查 breaking changes）。
+4. 先跑基线：
+   ```bash
+   nix flake check --show-trace
+   nixos-rebuild build --flake .#e490
+   readlink -f result
+   ```
+
+## 2. 更新顺序
+
+一次只更新一个 input，便于定位问题：
+
+```bash
+# 1. 先更新 nixpkgs
+nix flake update nixpkgs
+
+# 2. 再更新 home-manager（它 follows nixpkgs）
+nix flake update home-manager
+
+# 3. dms 是固定 rev 的 input，按需修改 flake.nix 中的 rev 后再更新
+#    先查看上游变更，再更新 flake.lock 对应节点
+```
+
+每次更新后都执行：
+
+```bash
+nix flake check --show-trace
+nixos-rebuild build --flake .#e490
+nix store diff-closures <旧 result> result
+```
+
+重点检查：
+
+- NixOS 版本/模块弃用警告；
+- Home Manager 选项重命名；
+- Niri/DMS 配置语法与包版本；
+- `doc/WORKAROUNDS.md` 中的固定 rev/覆盖是否仍需要；
+- 代理模块的 Clash/dae/v2ray/sing-box 选项是否仍兼容。
+
+## 3. 应用与验证
+
+构建通过并由用户确认后：
+
+```bash
+sudo nixos-rebuild switch --flake .#e490
+```
+
+重启或注销后验证：
+
+```bash
+# 会话和 GDM
+systemctl status display-manager --no-pager
+systemctl status gdm --no-pager
+
+# Niri / DMS
+niri validate -c ~/.config/niri/config.kdl
+journalctl --user-unit=niri -b
+pgrep -af dms
+
+# 输入法与代理
+fcitx5-remote
+systemctl status clash-verge --no-pager
+flatpak remotes --columns=name,url
+```
+
+如果代理切换到非 Clash 后端，先按 `doc/PROXY.md` 验证对应服务再切换，避免断网后无法下载构建依赖。
+
+## 4. 回滚
+
+```bash
+# 回滚系统代际
+sudo nixos-rebuild switch --rollback
+
+# 或回滚 git 提交后重新 build/switch
+git revert <commit>
+```
+
+回滚会恢复系统/用户配置和代际，但不会恢复：
+- `~/.config` 中应用自己写入的运行态配置；
+- Flatpak 用户数据；
+- Clash Verge 订阅/规则；
+- Steam/游戏存档；
+- 你在终端执行的手动命令。
+
+Niri 配置和 Home Manager 文件由 `home-manager.backupFileExtension = "hm-backup"` 保护；如果冲突先检查同目录 `.hm-backup` 文件。
+
+## 5. 定期维护
+
+- 查看并清理旧 workaround；
+- 检查 `nix flake check` 和 `nixos-rebuild build`；
+- 检查 `nix.gc` 自动清理是否保留足够回滚代际；
+- 对 `dms`、Niri、GNOME 等外部 input 的版本变更记录到 `doc/WORKAROUNDS.md` 或升级提交说明中；
+- 新增主机/用户前先确认 `hosts/` 与 `users/` 的边界，避免把主机专属配置写进公共模块。
+
+## 6. CI 与本地检查
+
+- CI 运行 `nix flake check --show-trace`，包含格式、eval tests、Niri 配置校验和
+  statix/deadnix 静态检查；
+- 本地可用：
+  ```bash
+  just fmt
+  just check
+  just build e490
+  just eval-config e490
+  ```
+- CI 不执行 `switch`，不修改真实设备；部署必须人工确认。

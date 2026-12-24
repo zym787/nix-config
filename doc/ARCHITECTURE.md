@@ -1,322 +1,206 @@
 # 配置架构
 
-> 本文档面向人类和 AI agent。修改配置前必须先读本文档。
+> 本文档面向人类和 AI agent。修改配置前先读本文件、根目录 `AGENTS.md` 和
+> `doc/UPGRADE.md`。历史审计记录见 `doc/OPTIMIZATION.md`，当前状态以本文件为准。
 
 ## 1. 设计目标
 
-- 支持多设备（桌面 PC、笔记本、SBC）和多用户（同一设备可能有日常、开发、娱乐多个账号）
-- 新手可在 10 分钟内理解目录结构
-- 单文件不超过 100 行，每份文件只负责一件事
-- 加设备、加用户时只新增文件，不复制粘贴
-- 系统级与用户级物理隔离
-
-> **当前实例**：`hosts/e490` + `users/drinkto`。下文示例中的 `pc-main`、`alice` 等都是
-> 多设备/多用户场景的占位名，实际替换为 `e490`、`drinkto`。
+- 单机可读、可理解、可回滚；
+- 系统级与用户级分离，主机硬件与共享功能分离；
+- 可选软件、桌面和功能使用 `enable` 开关，基础设施保持 always-on；
+- 尽量使用 NixOS / Home Manager 官方 options，避免重复包装和自定义框架；
+- 显式 imports，路径和 option 名称一一对应，便于人类和 agent 定位；
+- 通过 eval tests、Nix 配置校验和静态检查在 CI 中尽早发现问题。
 
 ## 2. 目录结构
 
-```
+```text
 .
-├── flake.nix                     # 仅：inputs / outputs 发现 / nixConfig / formatter
+├── flake.nix                     # inputs、mkHost、homeConfigurations、checks、devShell、nixConfig
 ├── flake.lock                    # 由 nix flake update 生成，不手动编辑
-├── settings/
-│   ├── default.nix               # 全局变量：stateVersion、镜像源、insecure 包、packages 入口
-│   └── packages.nix              # 包分组：system / core / desktop / dev / media / utils
-├── hosts/                        # 按“机器”组织
-│   └── e490/                     # 当前唯一主机
-│       ├── default.nix           # 系统 imports + 启用哪些用户
+├── AGENTS.md                     # agent 操作指引
+├── Justfile                      # 常用命令入口
+├── statix.toml                   # statix 规则配置
+├── hosts/
+│   └── e490/
+│       ├── default.nix           # 主机硬件 imports + 系统功能开关 + 用户挂载
 │       ├── hardware-configuration.nix
-│       └── variables.nix         # 主机名
-│   # 计划中：laptop-work/、sbc-home/ 等按同样结构新增
-├── users/                        # 按“人”组织，与 hosts 正交
-│   └── drinkto/                  # 当前唯一用户
-│       ├── default.nix
-│       ├── niri.nix              # Niri + DMS 配置（当前默认启用）
-│       ├── hyprland.nix          # 可选 Hyprland 配置（默认不 import）
-│       └── obsidian-appimage.nix # Obsidian 官方 AppImage 启动器
-│   # 计划中：drinkto-dev/、sega/ 等
-├── common/
-│   ├── nixos/                    # 所有主机共享的系统级配置
-│   │   ├── core.nix              # nix.settings / nixpkgs.config / gc / boot / locale
-│   │   ├── network.nix
-│   │   ├── proxy.nix             # Clash Verge Rev（Mihomo / TUN）
-│   │   ├── bluetooth.nix         # BlueZ + 开机上电
-│   │   ├── desktop.nix           # GDM / Niri / libinput；GNOME/KDE/Hyprland 注释开关
-│   │   ├── graphics.nix          # Intel/AMD GPU、32-bit Vulkan、switcheroo
-│   │   ├── gaming.nix            # Steam / GameMode / MangoHud / gamescope
-│   │   ├── audio.nix             # PipeWire
-│   │   ├── fonts.nix
-│   │   ├── ime.nix               # fcitx5
-│   │   ├── printing.nix          # CUPS + Brother 驱动
-│   │   ├── performance.nix       # zram / sysctl / fstrim（E490 不用 thermald）
-│   │   └── systemd.nix           # fwupd；不覆盖 kde-baloo
-│   └── home/                     # 所有用户共享的用户级基础
-│       ├── default.nix           # imports 下列模块
-│       ├── appearance.nix        # 通用 GTK / 光标外观（Adwaita）
-│       ├── git.nix
-│       ├── gnome.nix             # 可选 GNOME Shell 扩展（默认不 import）
-│       └── shell.nix             # zsh / oh-my-zsh / starship
+│       ├── variables.nix         # hostName
+│       ├── graphics.nix          # E490 Intel/AMD GPU、32-bit 图形、switcheroo
+│       └── printing.nix          # Brother DCP-7057、CUPS/ipp-usb/sane
+├── modules/
+│   ├── nixos/                    # 系统级模块，modules/nixos/default.nix 显式 imports
+│   │   ├── base/                 # always-on：core/network/audio/fonts/packages/systemd
+│   │   ├── desktop/              # niri/gdm/gnome/kde/hyprland/libinput
+│   │   ├── gaming.nix            # Steam + GameMode + MangoHud + gamescope 组合
+│   │   ├── network/              # proxy（多后端）、localsend
+│   │   ├── input/fcitx5.nix      # fcitx5 + Rime
+│   │   └── system/               # bluetooth/performance/flatpak/appimage
+│   └── home/                     # 用户级模块，modules/home/default.nix 显式 imports
+│       ├── base/                 # appearance/git/shell/packages（always-on）
+│       ├── apps/                 # clash-verge/ghostty/obsidian/opencode
+│       ├── desktop/              # niri/hyprland/gnome
+│       ├── input/rime.nix        # Rime 用户配置
+│       └── system/flatpak.nix    # Flatpak 用户级镜像/应用初始化
+├── users/
+│   └── drinkto/
+│       └── default.nix           # 用户身份、stateVersion、用户层开关、git 身份
+├── settings/
+│   ├── default.nix               # substituters、permittedInsecurePackages
+│   └── theme.nix                 # 颜色/字体/光标纯数据
 ├── doc/
-│   ├── desktops/                 # KDE/GNOME/Niri/Hyprland/Steam 分桌面文档
+│   ├── desktops/                 # Niri/GNOME/KDE/Hyprland/Steam 文档
 │   ├── ARCHITECTURE.md
-│   ├── MAINTENANCE.md
-│   └── ...
-├── modules/                      # 可选；当前未创建，需要时再建
-│   ├── nixos/
-│   └── home-manager/
+│   ├── DECISIONS.md              # 架构决策记录
+│   ├── PROXY.md                  # 代理后端配置与切换
+│   ├── UPGRADE.md                # 升级流程
+│   ├── WORKAROUNDS.md            # 临时方案与移除条件
+│   └── MAINTENANCE.md
 └── wallpapers/
 ```
-
-> **当前桌面状态**：Niri + DMS + GDM 为默认会话，Steam gamescope 始终保留；
-> GNOME/KDE/Hyprland 默认关闭，通过 `desktop.nix` 和用户 imports 的注释开关
-> 手动启用。完整说明见 `doc/desktops/README.md`。
 
 ## 3. 分层职责
 
 | 层 | 位置 | 放什么 | 不放什么 |
 | :--- | :--- | :--- | :--- |
-| 入口 | `flake.nix` | inputs、outputs 发现、`nixConfig`、`formatter` | 任何具体 `services.*`、包列表 |
-| 变量 | `settings/` | `stateVersion`、镜像源、insecure 包、包分组 | 直接写 `services.xxx = ...` |
-| 主机 | `hosts/<hostname>/` | `hardware-configuration.nix`、主机变量、启用哪些用户 | 通用桌面/音频/字体配置 |
-| 用户 | `users/<username>/` | 个人包、个人 dotfiles、个人变量引用 | 系统级服务、其他用户的配置 |
-| 共享系统 | `common/nixos/` | 所有主机共享的系统服务 | 主机特有硬件、可选软件 |
-| 共享用户 | `common/home/` | 所有用户共享的用户基础 | 个人化内容 |
-| 可选模块 | `modules/` | Steam、代理、编辑器等按需启用的功能；当前未创建 | 基础系统必备配置 |
+| 入口 | `flake.nix` | inputs、`mkHost`/`mkHome`、checks、devShell、formatter | 具体 `services.*` 或大量包列表 |
+| 主机 | `hosts/e490/` | 硬件、GPU、打印机、主机功能开关、用户挂载 | 通用桌面/软件配置 |
+| 系统基础 | `modules/nixos/base/` | 永远需要的 Nix/boot/locale/网络/音频/字体/基础包 | 可选软件开关 |
+| 系统功能 | `modules/nixos/{desktop,gaming,network,input,system}/` | 可开关的系统功能，组合官方配置 | 个人身份、个人 dotfiles |
+| 用户基础 | `modules/home/base/` | 通用外观、git、shell、基础 CLI 工具 | 可选桌面、个人软件开关 |
+| 用户软件 | `modules/home/apps/` 等 | 单软件配置/无官方模块的包装 | 系统级服务 |
+| 用户入口 | `users/drinkto/default.nix` | 用户身份、stateVersion、用户层开关 | 大量软件配置 |
+| 数据 | `settings/` | 镜像源、insecure 包、theme 纯数据 | 模块逻辑 |
+| 文档 | `doc/`、`AGENTS.md` | 架构、升级、workaround、桌面/代理说明 | 与实际路径矛盾的旧说明 |
 
-> 待整改：`stateVersion` 按定义应随主机/用户走，计划在 P2 移到 `hosts/`、`users/`（A2）；`common/` 里混有 e490 专属配置（A1），`modules/` 计划在 P2 建立。详见 `doc/OPTIMIZATION.md`。
+主机名、GPU、打印、电源等 E490 专属配置在 `hosts/e490/`；`modules/` 只放共享逻辑。
+`system.stateVersion` 在 host，`home.stateVersion` 在 user，不放进全局 `settings`。
 
-## 4. 命名规则
+## 4. enable 开关规则
 
-### 4.1 目录与文件
+### 4.1 官方 options 优先
 
-| 名称 | 含义 | 禁止使用的词 |
-| :--- | :--- | :--- |
-| `hosts/` | 物理/虚拟机器 | `machines`、`nodes`、`systems` |
-| `users/` | 用户账户 | `people`、`accounts` |
-| `common/` | 共享配置 | `shared`、`base`、`core` |
-| `modules/` | 可复用模块 | `features`、`aspects`、`parts` |
-| `settings/` | 变量 | `vars`、`facts`、`config` |
-| `nixos/`、`home/` | 系统级/用户级子目录 | `system`、`user`（单数易混淆） |
-
-### 4.2 主机名
-
-- 使用描述性名称：`e490`（当前）、`laptop-work`、`sbc-home` 等；示例中的 `pc-main` 是占位名
-- **禁止**：`nixos`、`default`、`localhost`、`test`、`tmp`
-- 主机名是 DNS 标签，只能包含字母、数字和连字符
-
-### 4.3 用户名
-
-- 使用描述性名称：`alice`、`bob`、`alice-dev`
-- 同一台设备上的多个账号用后缀区分用途：`alice`（日常）、`alice-dev`（嵌入式开发）、`alice-game`（娱乐）
-
-## 5. 多设备多用户策略
-
-### 5.1 核心原则
-
-**`hosts/` 管机器，`users/` 管人，两者平级且正交。**
-
-- 同一用户可以出现在多台主机上
-- 同一主机可以有多个用户
-- 主机入口负责把“机器”和“人”组合起来
-
-### 5.2 主机入口示例
-
-`hosts/pc-main/default.nix`：
+简单软件直接用 NixOS/Home Manager 官方开关：
 
 ```nix
-{ settings, ... }:
-let hostVars = import ./variables.nix;
-in {
-  imports = [
-    ./hardware-configuration.nix
-    ../../common/nixos/core.nix
-    ../../common/nixos/network.nix
-    ../../common/nixos/desktop.nix
-    ../../common/nixos/audio.nix
-    ../../common/nixos/fonts.nix
-    ../../common/nixos/ime.nix
-    ../../common/nixos/printing.nix
-    ../../common/nixos/systemd.nix
-  ];
-
-  networking.hostName = hostVars.hostName;
-  system.stateVersion = settings.stateVersion;
-
-  # 系统级用户必须存在，Home Manager 才能挂载
-  users.users.alice = {
-    isNormalUser = true;
-    extraGroups = [ "wheel" "networkmanager" ];
-  };
-  users.users.alice-dev = {
-    isNormalUser = true;
-    extraGroups = [ "dialout" "plugdev" ];
-  };
-
-  # 该主机上启用哪些用户的 Home Manager 配置
-  home-manager.users.alice = {
-    imports = [ ../../users/alice ];
-  };
-  home-manager.users.alice-dev = {
-    imports = [ ../../users/alice-dev ];
-  };
-}
+programs.kitty.enable = true;
+programs.ghostty.enable = true;
+programs.zsh.enable = true;
+services.openssh.enable = true;
+hardware.bluetooth.enable = true;
 ```
 
-### 5.3 用户配置示例
+不要为仅有单个官方开关的软件再造 `modules.apps.foo.enable` 包装。
 
-`users/alice/default.nix`：
+### 4.2 组合功能使用 `modules.*.enable`
 
-```nix
-{ settings, pkgs, ... }:
-{
-  imports = [ ../../common/home ];
-
-  home = {
-    username = "alice";
-    homeDirectory = "/home/alice";
-    stateVersion = settings.stateVersion;
-  };
-
-  home.packages = with pkgs; [ obsidian telegram-desktop ];
-  programs.git.settings.user.email = "alice@example.com";
-}
-```
-
-`common/home/default.nix`：
+只有涉及多个官方配置、依赖或互斥关系的功能，才在模块中用 `lib.mkEnableOption` 定义自定义开关：
 
 ```nix
-{ ... }:
-{
-  imports = [
-    ./git.nix
-    ./shell.nix
-  ];
-  programs.home-manager.enable = true;
-}
-```
-
-### 5.4 同一用户多设备差异
-
-不要复制用户配置。在主机入口做局部覆盖：
-
-```nix
-# hosts/laptop-work/default.nix
-home-manager.users.alice = {
-  imports = [ ../../users/alice ];
-  home.packages = [ pkgs.laptop-battery-tool ];
+# modules/nixos/desktop/niri.nix
+options.modules.desktop.niri.enable = lib.mkEnableOption "Niri desktop";
+config = lib.mkIf cfg.enable {
+  programs.niri.enable = true;
+  programs.niri.useNautilus = false;
+  environment.systemPackages = [ pkgs.xwayland-satellite ];
+  services.displayManager.defaultSession = lib.mkDefault "niri";
 };
 ```
 
-### 5.5 单设备多账号
-
-不同账号使用不同 `users/<name>/` 目录，主机入口分别启用：
+当前主要开关：
 
 ```nix
-# hosts/pc-main/default.nix
-users.users.alice = { isNormalUser = true; extraGroups = [ "wheel" ]; };
-users.users.alice-dev = { isNormalUser = true; extraGroups = [ "dialout" "plugdev" ]; };
-users.users.alice-game = { isNormalUser = true; extraGroups = [ "gamemode" ]; };
-
-home-manager.users.alice = { imports = [ ../../users/alice ]; };
-home-manager.users.alice-dev = {
-  imports = [ ../../users/alice-dev ];   # 含 gcc-arm-embedded、openocd、picocom
-};
-home-manager.users.alice-game = {
-  imports = [ ../../users/alice-game ];  # 含 steam、gamemode
+# hosts/e490/default.nix
+modules = {
+  desktop = {
+    gdm.enable = true;
+    niri.enable = true;
+    libinput.enable = true;
+  };
+  gaming.steam.enable = true;
+  network = {
+    proxy.enable = true;
+    proxy.backend = "clash-verge";
+    localsend.enable = true;
+  };
+  input.fcitx5.enable = true;
+  system = {
+    bluetooth.enable = true;
+    performance.enable = true;
+    flatpak.enable = true;
+    appimage.enable = true;
+  };
 };
 ```
 
-## 6. 编码规则
-
-### R1. 禁止硬编码 `/nix/store` 路径
-
-- ❌ `"/nix/store/abc...-baloo-6.31.0/libexec/kf6/baloo_file"`
-- ✅ `"${pkgs.kdePackages.baloo}/libexec/kf6/baloo_file"`
-
-### R2. 文件只保留生效配置和解释性注释
-
-- 被替换的旧写法、试过没用的配置 → 删除，交给 `git log`
-- ❌ 大段 `# programs.xxx = { ... };` 注释块
-- ✅ `# 用 PipeWire 替代 PulseAudio，避免音频冲突`
-
-### R3. 选项类型必须匹配文档
-
-- `experimental-features` 是 `list of string` → `[ "nix-command" "flakes" ]`
-- 不确定时查 `https://search.nixos.org/options`
-
-### R4. 系统级 vs 用户级选对层
-
-- `services.*`、`users.*`、`boot.*` → 系统级（`hosts/` 或 `common/nixos/`）
-- `home.packages`、`programs.git`、`xdg.*` → 用户级（`users/` 或 `common/home/`）
-- 报错 `The option ... does not exist` 时先确认层级
-
-### R5. 自启动用声明式管理
-
-- ❌ 在 GUI 里点“开机自启”（会写 `~/.config/autostart/*.desktop`）
-- ✅ 优先用模块的 `autoStart` 选项；没有则用 `xdg.configFile."autostart/xxx.desktop"`
-
-### R6. `permittedInsecurePackages` 必须带注释
+用户层开关在 `users/drinkto/default.nix`：
 
 ```nix
-permittedInsecurePackages = [
-  # Cherry Studio 依赖的 Electron，等待上游更新
-  "electron-40.10.5"
-  # Codex 相关工具依赖
-  "pnpm-10.29.2"
-];
+modules.home = {
+  desktop.niri.enable = true;
+  apps = {
+    clash-verge.enable = true;
+    obsidian.enable = true;
+    opencode.enable = true;
+  };
+  input.rime.enable = true;
+  system.flatpak.enable = true;
+};
+programs.kitty.enable = true;
+programs.ghostty.enable = true;
 ```
 
-软件卸载后，同步删除对应条目。
+### 4.3 禁止事项
 
-### R7. 每次只改一件事，先 build 再 switch
+- 禁止为官方已有 `programs.*.enable`/`services.*.enable` 的单一软件再套同义开关；
+- 禁止自定义自动发现/switchboard 取代标准 imports（当前规模不需要）；
+- 禁止用注释掉配置行作为主要开关；
+- 禁止让 `base/` 基础模块依赖可选模块。
+
+## 5. 代理模块
+
+入口 `modules/nixos/network/proxy.nix`：
+
+```nix
+modules.network.proxy = {
+  enable = true;
+  backend = "clash-verge"; # clash-verge | dae | v2ray | sing-box
+};
+```
+
+- 默认保留 Clash Verge Rev，保证网络可用；
+- 其他后端通过同一总开关 + `backend` 选择，模块内有配置断言；
+- 详细文档：`doc/PROXY.md`。
+
+## 6. 主题与数据
+
+`settings/theme.nix` 只包含纯数据（字体、字号、光标、Niri 颜色），通过
+`specialArgs`/`extraSpecialArgs` 同时传给 NixOS 与 Home Manager。
+不要在多个 app 模块中重复定义同一颜色/字体。
+
+## 7. 多设备扩展方式
+
+- 新增主机：复制 `hosts/e490/`，改 `variables.nix`、硬件和功能开关；
+- 新增共享功能：在 `modules/nixos/{domain}` 或 `modules/home/{domain}` 中添加模块，
+  在对应 `default.nix` 显式 import；
+- 新增用户：在 `users/` 下新增身份与用户层开关模块，在 host 挂载；
+- 当前单机不引入 flake-parts/haumea/Colmena；出现第二台主机、多系统或 output 膨胀时
+  再评估，决策见 `doc/DECISIONS.md`。
+
+## 8. 检查与文档
+
+本地/CI 统一检查：
 
 ```bash
-sudo nixos-rebuild build --flake .#e490
-sudo nixos-rebuild switch --flake .#e490
+nix flake check --show-trace
+nixos-rebuild build --flake .#e490
 ```
 
-### R8. 用 git 管理，小步提交
+`nix flake check` 包含：
 
-```bash
-git add -A && git commit -m "feat(fonts): 添加 Maple Mono NF CN"
-```
+- `formatting`：alejandra 格式；
+- `eval-tests`：hostName、默认 Niri、GDM、代理默认、stateVersion、DMS 等不变量；
+- `niri-config`：生成的 Niri 配置通过 `niri validate`；
+- `statix`/`deadnix`：Nix 静态检查。
 
-提交信息格式：`<type>(<scope>): <subject>`，type 用 `feat` / `fix` / `chore` / `refactor` / `docs`。
-
-### R9. 删除软件时的清理清单
-
-```bash
-# 1. 配置里搜引用
-grep -rn "软件名" ~/Documents/nixos --include="*.nix"
-# 2. 用户级 autostart 残留
-ls ~/.config/autostart/ | grep -i 软件名
-# 3. 用户数据（按需）
-ls ~/.local/share/ ~/.config/ | grep -i 软件名
-```
-
-### R10. 每 1–2 个月做一次配置体检
-
-```bash
-# 搜整段注释
-grep -rn "^\s*#.*=.*{" --include="*.nix"
-# 搜硬编码路径
-grep -rn "/nix/store/" --include="*.nix"
-# 清理旧代际
-sudo nix-collect-garbage --delete-older-than 14d
-```
-
-## 7. 更新与回滚
-
-```bash
-# 更新
-sudo nix flake update
-sudo nixos-rebuild build --flake .#e490
-sudo nixos-rebuild switch --flake .#e490
-git add flake.lock && git commit -m "chore: flake update $(date +%F)"
-
-# 回滚
-sudo nixos-rebuild switch --rollback
-```
-
-遇到 `Refusing to evaluate package ...` → 按提示追加到 `permittedInsecurePackages`。
-遇到 `Failed to connect` / `i/o timeout` → 检查 `substituters` 或代理。
+升级和临时方案分别记录在 `doc/UPGRADE.md`、`doc/WORKAROUNDS.md`。

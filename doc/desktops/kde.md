@@ -1,47 +1,35 @@
 # KDE Plasma（可选）
 
 KDE Plasma 当前**默认关闭**。默认桌面是 Niri + DMS；GDM 作为显示管理器，
-默认会话指向 Niri。KDE 仅作为注释开关保留。
+默认会话指向 Niri。KDE 通过 `modules.desktop.kde.enable` 开关启用。
 
 ## 当前状态
 
 - 桌面：KDE Plasma 6（可选）
 - 显示管理器：GDM
 - 默认会话：Niri（`defaultSession = "niri"`）
-- KDE 系统级开关在 `common/nixos/desktop.nix` 中注释
+- KDE 系统级开关在 `modules/nixos/desktop/kde.nix`，默认关闭
 - KDE 与 Steam 都可以在 GDM 选择；当前只默认启用 Niri + Steam
 
 ## 启用 KDE
 
-编辑 `common/nixos/desktop.nix`：
+编辑 `hosts/e490/default.nix`：
 
-1. 关闭 Niri：
+1. 关闭 Niri 并启用 KDE：
    ```nix
-   # programs.niri.enable = true;
-   # programs.niri.useNautilus = false;
+   modules.desktop.niri.enable = false;
+   modules.desktop.kde.enable = true;
    ```
-2. 取消 KDE 注释：
-   ```nix
-   services.desktopManager.plasma6.enable = true;
-   ```
-3. 把默认会话改为：
+2. 把默认会话改为：
    ```nix
    services.displayManager.defaultSession = "plasma";
    ```
 
-编辑 `users/drinkto/default.nix`，如果当前启用了 Niri + DMS，切换到 KDE 时
-建议注释掉 Niri/DMS 相关模块：
+编辑 `users/drinkto/default.nix`，关闭 Niri/DMS 用户模块：
 
 ```nix
-# inputs.dms.homeModules.dank-material-shell
-# ./niri.nix
-```
-
-```nix
-# programs.dank-material-shell = {
-#   enable = true;
-#   ...
-# };
+modules.home.desktop.niri.enable = false;
+programs.dank-material-shell.enable = false; # 如果不再需要 DMS
 ```
 
 然后构建并切换：
@@ -62,7 +50,10 @@ GDM 可以启动 Plasma，因此不需要为了 KDE 切换显示管理器。如�
 SDDM 的主题/登录界面：
 
 ```nix
-services.displayManager.gdm.enable = false;
+# hosts/e490/default.nix
+modules.desktop.gdm.enable = false;
+
+# 二选一：直接启用 SDDM
 services.displayManager.sddm.enable = true;
 services.displayManager.defaultSession = "plasma";
 ```
@@ -72,11 +63,11 @@ services.displayManager.defaultSession = "plasma";
 ## 相关配置
 
 ```text
-common/nixos/desktop.nix     GDM / Niri / KDE 开关 / libinput
-common/nixos/audio.nix       PipeWire
-common/nixos/ime.nix         fcitx5 + Rime
-users/drinkto/niri.nix       Niri + DMS 配置
-users/drinkto/default.nix    用户级配置
+modules/nixos/desktop/             Niri / GDM / KDE / libinput
+modules/nixos/base/audio.nix       PipeWire
+modules/nixos/input/fcitx5.nix     fcitx5 + Rime
+modules/home/desktop/niri.nix      Niri + DMS 用户配置
+hosts/e490/default.nix             系统功能开关
 ```
 
 KDE 运行时设置由 KDE 自己保存：
@@ -97,25 +88,24 @@ KDE 运行时设置由 KDE 自己保存：
 
 ## 输入设备
 
-`common/nixos/desktop.nix` 的 `services.libinput` 是 X11/Xorg 的兜底配置。
+`modules/nixos/desktop/libinput.nix` 的 `services.libinput` 是 X11/Xorg 的兜底配置。
 KDE Wayland 下实际由 KDE 系统设置管理：
 
 ```text
 系统设置 → 输入设备 → 鼠标和触摸板
 ```
 
-Niri 默认会话下则使用 `users/drinkto/niri.nix` 的输入配置。
+Niri 默认会话下则使用 `modules/home/desktop/niri.nix` 的输入配置。
 
 ## 关闭 KDE
 
 1. 注销到 GDM；
 2. 选择 Niri 或 Steam；
-3. 注释 `services.desktopManager.plasma6.enable`；
-4. 恢复 `programs.niri.enable = true`、`programs.niri.useNautilus = false` 和
-   `defaultSession = "niri"`；
-5. 在 `users/drinkto/default.nix` 恢复 DMS/niri imports 和
-   `programs.dank-material-shell`；
-6. 重新 build/switch。
+3. 在 `hosts/e490/default.nix` 设置 `modules.desktop.kde.enable = false;`，
+   恢复 `modules.desktop.niri.enable = true;` 和 `defaultSession = "niri"`；
+4. 在 `users/drinkto/default.nix` 恢复 `modules.home.desktop.niri.enable = true;`
+   和 DMS 开关；
+5. 重新 build/switch。
 
 KDE 用户数据不会自动删除。
 

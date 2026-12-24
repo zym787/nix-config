@@ -1,18 +1,22 @@
 # Steam gamescope 会话
 
-Steam 会话是当前**始终启用**的第二个 GDM 会话，和 Niri 并列；它不是
+Steam 会话是当前**默认启用**的第二个 GDM 会话，和 Niri 并列；它不是
 完整桌面，而是 gamescope + Steam Big Picture。
 
 ## 当前配置
 
 ```text
-common/nixos/gaming.nix
+hosts/e490/default.nix
+  modules.gaming.steam.enable = true
+
+modules/nixos/gaming.nix
   programs.steam.gamescopeSession.enable = true
   args = [ "-W" "1920" "-H" "1080" "-f" "-r" "60" ]
   env.MANGOHUD = "1"
 ```
 
-GDM 中显示为 **Steam**。默认会话仍是 Niri。
+GDM 中显示为 **Steam**。默认会话仍是 Niri。要关闭整个 Steam 游戏组合，在
+`hosts/e490/default.nix` 设置 `modules.gaming.steam.enable = false;`。
 
 ## 使用流程
 

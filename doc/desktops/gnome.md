@@ -9,57 +9,44 @@ GNOME 当前**默认关闭**。默认桌面是 Niri + DMS；显示管理器仍�
 - 桌面：Niri + DMS（默认）
 - 显示管理器：GDM
 - 默认会话：Niri（`services.displayManager.defaultSession = "niri"`）
-- GNOME 系统模块默认关闭：
-  ```nix
-  # common/nixos/desktop.nix
-  # services.desktopManager.gnome.enable = true;
-  ```
-- `common/home/gnome.nix` 不在默认 Home Manager imports 中；GTK/光标外观由
-  `common/home/appearance.nix` 提供，Niri 和 GNOME 都可使用。
+- GNOME 系统模块默认关闭（`modules.desktop.gnome.enable`，默认 `false`）；
+- GNOME 用户扩展模块默认关闭（`modules.home.desktop.gnome.enable`，默认 `false`）；
+- GTK/光标外观由 `modules/home/base/appearance.nix` 和 `settings/theme.nix` 提供，
+  Niri 和 GNOME 都可使用。
 
 ## 启用 GNOME
 
 > 不建议同时把 GNOME 和 Niri 都作为默认桌面。两者会争抢 portal/SSH askpass
-> 和 gnome-keyring 配置；切换时只保留一个桌面会话，DMS/niri imports 也一并关闭。
+> 和 gnome-keyring 配置；切换时只保留一个桌面会话，并关闭 Niri/DMS 开关。
 
-编辑 `common/nixos/desktop.nix`：
+编辑 `hosts/e490/default.nix`：
 
-1. 关闭 Niri：
+1. 关闭 Niri 并启用 GNOME：
    ```nix
-   # programs.niri.enable = true;
-   # programs.niri.useNautilus = false;
+   modules.desktop.niri.enable = false;
+   modules.desktop.gnome.enable = true;
    ```
-2. 启用 GNOME：
-   ```nix
-   services.desktopManager.gnome.enable = true;
-   ```
-3. 把默认会话改为：
+2. 把默认会话改为：
    ```nix
    services.displayManager.defaultSession = "gnome";
    ```
-4. 保持 `services.displayManager.gdm.enable = true`；GDM 是 GNOME 官方显示
-   管理器，不需要换 SDDM。
+3. 保持 `modules.desktop.gdm.enable = true`；GDM 是 GNOME 官方显示管理器。
 
 编辑 `users/drinkto/default.nix`：
 
-1. 注释 Niri/DMS 相关 imports 和模块：
+1. 关闭 Niri 用户配置、按需关闭 DMS：
    ```nix
-   # inputs.dms.homeModules.dank-material-shell
-   # ./niri.nix
+   modules.home.desktop.niri.enable = false;
+   programs.dank-material-shell.enable = false; # 如果不再需要 DMS
    ```
+2. 启用 GNOME 扩展模块：
    ```nix
-   # programs.dank-material-shell = {
-   #   enable = true;
-   #   ...
-   # };
-   ```
-2. 取消 GNOME 扩展模块注释：
-   ```nix
-   ../../common/home/gnome.nix
+   modules.home.desktop.gnome.enable = true;
    ```
 3. 构建并切换：
    ```bash
-   sudo nixos-rebuild build --flake .#e490
+   nix flake check --show-trace
+   nixos-rebuild build --flake .#e490
    sudo nixos-rebuild switch --flake .#e490
    ```
 4. 注销，在 GDM 选择 **GNOME**。
@@ -72,7 +59,7 @@ GNOME 当前**默认关闭**。默认桌面是 Niri + DMS；显示管理器仍�
 - GNOME 的 XDG Portal、GNOME Keyring、GNOME Settings Daemon 由 NixOS
   模块自动安装；
 - GNOME 输入法仍使用系统的 fcitx5/Rime，不使用 IBus 作为默认输入法；
-- `common/home/appearance.nix` 统一设置 Adwaita 光标/图标和 GTK dark 主题。
+- `modules/home/base/appearance.nix` 统一设置 Adwaita 光标/图标和 GTK dark 主题。
 
 ## 光标/图标主题（灰色方块问题）
 
@@ -85,7 +72,7 @@ dconf: org.gnome.desktop.interface icon-theme   = 'breeze-dark'
 ```
 
 KDE 停用后这些主题不在 GNOME 会话的 `XDG_DATA_DIRS` 中，GTK/GNOME 找不到
-光标文件，就会显示灰色方块或空指针。当前由 `common/home/appearance.nix`
+光标文件，就会显示灰色方块或空指针。当前由 `modules/home/base/appearance.nix`
 统一设置 Adwaita：
 
 ```nix
@@ -140,8 +127,8 @@ grep -n -i cursor ~/.config/gtk-3.0/settings.ini ~/.config/gtk-4.0/settings.ini
 
 ## GNOME Shell 扩展（可选）
 
-GNOME 扩展只在启用 GNOME 并导入 `common/home/gnome.nix` 时生效。
-`common/home/gnome.nix` 使用 Home Manager 的 `programs.gnome-shell`：
+GNOME 扩展只在 `modules.home.desktop.gnome.enable = true` 时生效。
+实现在 `modules/home/desktop/gnome.nix`，使用 Home Manager 的 `programs.gnome-shell`：
 
 ```nix
 programs.gnome-shell = {
@@ -174,7 +161,7 @@ Home Manager 会：
 会按 Nix 列表重写 `enabled-extensions`。要新增扩展，在列表里加对应包并 rebuild；
 先确认包的 `metadata.json` 中 `shell-version` 包含 `51`。
 
-`common/home/gnome.nix` 还包含一个一次性迁移清理：如果旧的用户目录里仍有手工
+`modules/home/desktop/gnome.nix` 还包含一个一次性迁移清理：如果旧的用户目录里仍有手工
 安装的 `kimpanel@kde.org`，首次导入该模块时会改名为
 `kimpanel@kde.org.manual-backup.<时间戳>`。检查扩展：
 
@@ -200,12 +187,12 @@ GNOME 顶栏默认不显示系统托盘/后台应用图标。启用 GNOME 时通
 ## 关闭 GNOME / 切回 Niri
 
 1. 注销，GDM 选择 Steam 或按 `Ctrl+Alt+F2` 进 TTY；
-2. 注释 `services.desktopManager.gnome.enable`；
-3. 恢复 `programs.niri.enable = true` 和 `programs.niri.useNautilus = false`；
-4. 把 `defaultSession` 改为 `"niri"`；
-5. 在 `users/drinkto/default.nix` 注释 `../../common/home/gnome.nix`，恢复
-   DMS/niri imports 和 `programs.dank-material-shell`；
-6. 重新 build/switch。
+2. 在 `hosts/e490/default.nix` 关闭 `modules.desktop.gnome.enable`，
+   启用 `modules.desktop.niri.enable = true`；
+3. 把 `defaultSession` 改为 `"niri"`；
+4. 在 `users/drinkto/default.nix` 关闭 `modules.home.desktop.gnome.enable`，
+   启用 `modules.home.desktop.niri.enable = true` 并恢复 DMS；
+5. 重新 build/switch。
 
 GNOME 用户数据不会自动删除。
 

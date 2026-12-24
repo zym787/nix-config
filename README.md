@@ -12,11 +12,11 @@
 
 | 项目 | 状态 |
 | :--- | :--- |
-| CI | flake 评估 + alejandra 格式检查（不部署设备） |
+| CI | flake 检查：格式、eval tests、Niri 配置、statix/deadnix（不部署设备） |
 | 最近更新 | 见顶部 `last commit` 徽章 |
 | 系统 | NixOS `nixos-unstable` |
 | 平台 | `x86_64-linux` |
-| 桌面 | Niri + DMS + GDM；Steam 游戏会话；GNOME/KDE/Hyprland 为注释开关 |
+| 桌面 | Niri + DMS + GDM；Steam 游戏会话；GNOME/KDE/Hyprland 为 enable 开关 |
 | 配置方式 | Flake + Home Manager（system module 集成） |
 | 已知问题 | 2026-10-31 审查发现若干问题，整改路线见 `doc/OPTIMIZATION.md` |
 
@@ -55,7 +55,7 @@
 | 项目 | 值 |
 | :--- | :--- |
 | 系统通道 | `nixos-unstable`（清华 Git 镜像） |
-| 桌面环境 | Niri + DMS（Dux Shell）+ GDM；GNOME/KDE/Hyprland 为注释开关 |
+| 桌面环境 | Niri + DMS（Dux Shell）；GNOME/KDE/Hyprland 为可选 enable 开关 |
 | 显示管理 | GDM；默认 Niri，另保留 Steam 游戏会话 |
 | 终端 | Ghostty + Kitty + zsh + oh-my-zsh + starship |
 | AI 工具 | OpenCode TUI（`opencode`）+ OpenCode Desktop（`opencode-desktop`） |
@@ -65,7 +65,7 @@
 | 文件系统 | Btrfs（`root` / `home` / `nix` 子卷，zstd 压缩） |
 | 打印 | CUPS + brlaser（Brother DCP-7057） |
 | 蓝牙 | BlueZ + `bluetoothctl`（Realtek RTL8822BE） |
-| 代理 | Clash Verge Rev（Mihomo，TUN + 系统服务） |
+| 代理 | 默认 Clash Verge Rev（Mihomo，TUN）；可选 dae / v2ray / sing-box |
 | GPU | Intel UHD 620 + AMD Radeon 540X/550X（amdgpu + Mesa RADV） |
 | 游戏 | Steam + GameMode + MangoHud + gamescope（按需） |
 | 应用分发 | AppImage（appimage-run + binfmt）+ Flatpak |
@@ -74,11 +74,11 @@
 ## 桌面会话
 
 默认登录 **Niri + DMS**；GDM 中另保留 **Steam** 游戏会话。  
-GNOME、KDE、Hyprland 默认关闭，开关以注释形式放在
-`common/nixos/desktop.nix`，需要时手动取消注释并 rebuild。  
-Niri 配置在 `users/drinkto/niri.nix`，DMS 通过 flake 的 `dms` input 与
-Home Manager 管理。GNOME 扩展（AppIndicator、kimpanel）随 GNOME 停用，
-仅在重新启用 GNOME 并导入 `common/home/gnome.nix` 时生效。
+GNOME、KDE、Hyprland 默认关闭，通过 `modules.desktop.*.enable` /
+`modules.home.desktop.*.enable` 启用后 rebuild。  
+Niri 配置在 `modules/home/desktop/niri.nix`，DMS 通过 flake 的 `dms` input 与
+Home Manager 管理。GNOME 扩展（AppIndicator、kimpanel）随 GNOME 默认关闭，
+仅在启用 GNOME 时生效。
 
 每套桌面的启用步骤、键位、配置位置和故障排查见：
 
@@ -103,7 +103,18 @@ opencode-desktop    # Electron 桌面客户端
 
 ## 代理
 
-默认使用 Clash Verge Rev（Mihomo 内核），已启用：
+默认使用 Clash Verge Rev（Mihomo 内核），已启用；同时支持 dae、v2ray、
+sing-box 作为可选后端（互斥），配置入口：
+
+```nix
+# hosts/e490/default.nix
+modules.network.proxy = {
+  enable = true;
+  backend = "clash-verge"; # clash-verge | dae | v2ray | sing-box
+};
+```
+
+详见 [doc/PROXY.md](doc/PROXY.md)。Clash 默认行为：
 
 - 系统服务模式：`systemctl status clash-verge`
 - TUN 透明代理：需要特权，模块已处理 capabilities 和 reverse path
@@ -121,7 +132,7 @@ Wayland 下使用系统标题栏的上游问题。打开 **设置 → 界面设�
 配置和订阅通常保存在 `~/.local/share/io.github.clash-verge-rev.clash-verge-rev/`。
 建议关闭 Clash Verge 的 **DNS 覆写**，让机场订阅自带的 DNS 策略生效；
 否则全局 DNS 可能覆盖 `nameserver-policy`，导致节点域名解析失败。
-如果更想要无 GUI、eBPF 透明代理，可改用 `services.dae`（需要自己维护 `.dae` 配置）。
+如果更想要无 GUI、eBPF 透明代理，可把 `modules.network.proxy.backend` 设为 `"dae"` 并配置 `modules.network.proxy.dae`，详见 `doc/PROXY.md`。
 
 Steam 下载也会被 TUN 接管。当前在订阅的规则编辑器里把 Steam
 下载 CDN（`steamcontent.com`、`pphimalayanrt.com`、`clngaa.com` 等）
@@ -159,7 +170,7 @@ AppImage 统一放在：
 
 当前已放置官方 **Obsidian 1.15.0** AppImage。nixpkgs 的 `obsidian` 包在该
 Electron/沙箱环境下无法稳定启动，因此已从 Nix 包列表移除；使用：
-`users/drinkto/obsidian-appimage.nix` 生成启动器和桌面快捷方式。
+`modules/home/apps/obsidian.nix` 生成启动器和桌面快捷方式。
 
 ```bash
 ls ~/Applications/AppImages/
@@ -178,7 +189,7 @@ ls ~/Applications/AppImages/
 https://mirror.sjtu.edu.cn/flathub
 ```
 
-系统和用户级 remote 都会自动配置；系统服务在 `common/nixos/flatpak.nix`，
+系统和用户级 remote 都会自动配置；系统服务在 `modules/nixos/system/flatpak.nix`，
 用户级补正在 Home Manager activation 中完成。
 
 百度网盘（`com.baidu.NetDisk`）已安装到用户级 Flatpak：
@@ -218,7 +229,7 @@ NixOS 不会更新 Flatpak 应用，需要单独 `flatpak update`。
 - AMD Radeon 540X/550X（Lexa PRO，2GB）：独显
 
 AMD 使用内核 `amdgpu` + Mesa RADV，不需要闭源驱动。Steam/Proton
-需要 32-bit 图形库，已在 `common/nixos/graphics.nix` 开启。
+需要 32-bit 图形库，已在 `hosts/e490/graphics.nix` 开启。
 `services.switcherooControl` 让桌面可以提供“使用独立显卡运行”。
 
 ### 独显启动方式
@@ -294,7 +305,7 @@ loginctl terminate-session <session-id>
 ```
 
 然后回 GDM 选 Niri。如果不想保留专用会话，把
-`common/nixos/gaming.nix` 的 `gamescopeSession.enable` 改为 `false`。
+`modules/nixos/gaming.nix` 的 `gamescopeSession.enable` 改为 `false`。
 
 专用会话更适合电视/手柄/Steam Deck 式体验；日常办公使用 Niri。
 
@@ -316,7 +327,7 @@ powerprofilesctl set performance   # 需要高性能时
 powerprofilesctl set balanced      # 恢复
 ```
 
-性能调优在 `common/nixos/performance.nix`：zram 压缩交换、`vm.swappiness=10`、
+性能调优在 `modules/nixos/system/performance.nix`：zram 压缩交换、`vm.swappiness=10`、
 `vm.vfs_cache_pressure=50`、SSD 定期 TRIM。没有强制 `performance` governor，
 避免笔记本发热和续航变差。
 
@@ -404,7 +415,7 @@ nix flake check
 ## 镜像与网络
 
 - **Git 源**：`https://mirrors.tuna.tsinghua.edu.cn/git/nixpkgs.git`
-- **二进制缓存**：清华 / 中科大 / 官方（在 `settings/default.nix` 和 `common/nixos/core.nix` 中配置）
+- **二进制缓存**：清华 / 中科大 / 官方（在 `settings/default.nix` 和 `modules/nixos/base/core.nix` 中配置）
 - **代理**：如需为 `nix-daemon` 配置代理，参考下方 `systemd.services.nix-daemon.environment` 示例
 
 > 注意：`flake.nix` 中的 `nixConfig` 只影响 flake 自身评估，`sudo nixos-rebuild` 构建时使用系统 `nix.settings.substituters`。
@@ -444,7 +455,7 @@ ls ~/.config/autostart/ | grep -i 软件名
 ### Avahi 过时选项警告
 
 警告来自 `services.ipp-usb`：它内部仍设置旧的 `services.avahi.publish.enable`。
-`common/nixos/printing.nix` 现在保留 `ipp-usb`（同时保留 sane/扫描功能），
+`hosts/e490/printing.nix` 现在保留 `ipp-usb`（同时保留 sane/扫描功能），
 用 `lib.mkForce null` 清空旧选项，并以 `services.avahi.settings.publish.*` 等价表达，
 因此警告消失。仅设置 `settings.publish.*` 而不清空旧选项是无效的。
 
@@ -452,7 +463,7 @@ ls ~/.config/autostart/ | grep -i 软件名
 
 本项目参考了以下配置，但没有照搬它们的重型基础设施：
 
-- **nix-starter-configs / Foundry**：`hosts/`、`users/`、`common/`、`modules/` 的分层。
+- **nix-starter-configs / Foundry**：`hosts/`、`users/`、`modules/` 的分层。
 - **ryantm / luochen / novel2430**：主机与用户分离、变量集中。
 - **vimjoyer**：极简 flake 入口，适合单机起步。
 - **nixy**：dendritic/flake-parts 和硬化方案，适合多机/多模块的大仓库。
@@ -465,12 +476,18 @@ ls ~/.config/autostart/ | grep -i 软件名
 - dendritic、flake-parts、import-tree 等大型架构
 - impermanence、disko、sops-nix（没有多机/服务器/密钥管理需求前）
 
+当前已具备的工程化设施：
+
+- `modules/` 分层模块与 `modules.*.enable` 开关；
+- `nix flake check`：格式、eval tests、Niri 配置校验、statix/deadnix；
+- `Justfile`、`doc/UPGRADE.md`、`doc/WORKAROUNDS.md`、`doc/DECISIONS.md`；
+- 独立 `homeConfigurations.e490` 输出，可单独更新用户层。
+
 值得后续按需吸收的：
 
 - `nixos-hardware` 的 E490/ThinkPad 硬件模块（电池、热管理、触摸板）
-- 可选 `modules/` 目录（出现第一个按需模块时再建）
-- `statix` / `deadnix` 等静态检查（先确保不产生噪音）
-- 多主机出现后，再考虑动态构建矩阵和远程部署
+- 多主机 / 多平台出现后，再考虑 flake-parts、inventory、动态构建矩阵和远程部署
+- 更复杂的 secrets 管理（agenix/sops-nix）
 
 ## 目录结构
 
@@ -480,9 +497,14 @@ ls ~/.config/autostart/ | grep -i 软件名
 
 - `doc/desktops/README.md`：KDE/GNOME/Niri/Hyprland/Steam 桌面配置总览
 - `doc/desktops/*.md`：各桌面的启用、键位、配置和故障排查
+- `doc/PROXY.md`：Clash Verge / dae / v2ray / sing-box 代理方案
+- `doc/UPGRADE.md`：升级、验证与回滚流程
+- `doc/WORKAROUNDS.md`：临时方案、固定 rev 与移除条件
+- `doc/DECISIONS.md`：架构与维护决策记录
+- `AGENTS.md`：AI agent / 人类维护指引
 - `doc/ARCHITECTURE.md`：架构设计 + 编码规则（改配置前必读）
 - `doc/MAINTENANCE.md`：维护手册、上手指南、故障排查与共性经验
-- `doc/OPTIMIZATION.md`：已知问题清单、整改路线（P0–P4）与迁移记录
+- `doc/OPTIMIZATION.md`：历史问题清单与整改记录（历史参考，当前状态见 AGENTS/ARCHITECTURE）
 - NixOS 选项搜索：https://search.nixos.org/options
 - Home Manager 选项：https://nix-community.github.io/home-manager/options.xhtml
 - NixOS Wiki：https://wiki.nixos.org

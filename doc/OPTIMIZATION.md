@@ -1,7 +1,11 @@
 # 优化与整改路线
 
+> **历史文档说明**：以下审查/整改记录写于重构前，部分路径（`common/`、
+> `settings/packages.nix`）已迁移到 `modules/` 并被模块化取代。当前结构与规则
+> 以 `AGENTS.md`、`doc/ARCHITECTURE.md` 为准；本文件只用于追溯历史问题。
+
 > **状态（2026-12-24）**：当前默认启用 **Niri + DMS + GDM + Steam**；GNOME/KDE/Hyprland
-> 通过注释开关手动启用。已移除 Denial、Wayland 冗余组件和 nixpkgs 版 Obsidian，
+> 通过 enable 开关手动启用。已移除 Denial、Wayland 冗余组件和 nixpkgs 版 Obsidian，
 > 改用官方 AppImage；OpenCode TUI 和 Desktop 都保留；Flatpak 使用国内镜像并安装
 > 百度网盘。桌面细节见 `doc/desktops/`。
 >
@@ -10,7 +14,7 @@
 > 对应章节标注。
 >
 > 注意：后半部分 P0/P1/P2 的代码片段是**历史整改方案**，不代表当前实现。当前桌面
-> 配置以 `common/nixos/desktop.nix`、`users/drinkto/default.nix` 和
+> 配置以 `modules/nixos/desktop/niri.nix`、`users/drinkto/default.nix` 和
 > `doc/desktops/` 为准。
 
 ---
@@ -23,12 +27,12 @@
 
 | # | 问题 | 位置 | 严重 | 阶段 | 状态 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| A1 | `common/` 里有 e490 专属硬件配置（双显卡、24G 内存调优、1080p gamescope、DCP-7057 驱动），名义上"共享"，实际只适用于 e490 | `common/nixos/{graphics,performance,gaming,printing}.nix` | 🟡 | P2 | ⬜ |
+| A1 | `common/` 里有 e490 专属硬件配置（双显卡、24G 内存调优、1080p gamescope、DCP-7057 驱动），名义上"共享"，实际只适用于 e490 | `modules/nixos/{graphics,performance,gaming,printing}.nix` | 🟡 | P2 | ⬜ |
 | A2 | `stateVersion` 放在全局 `settings` 里，新主机和新用户会错误继承 `25.05` | `settings/default.nix:7` | 🔴 | P2 | ⬜ |
 | A3 | `settings` 通过 `specialArgs` 传入，不是模块选项：不能按主机覆盖，也没有类型检查 | `flake.nix`、`settings/` | 🟡 | P2 | ⬜ |
 | A4 | 镜像源列表和 denial 公钥在 `flake.nix` 的 `nixConfig` 与 `settings`/`core.nix` 各写了一份 | 已移除 Denial cache/公钥；镜像源仍分 flake/系统两处 | 🟢 | P2 | ◐ |
 | A5 | 没有可开关的模块层，主机入口无条件 import 全部 16 个 common 模块 | `hosts/e490/default.nix` | 🟡 | P2 | ⬜ |
-| A6 | 别名 `nrs`/`nrb` 写死 `#e490`；`trusted-users` 写死 `drinkto`；niri 写死 `eDP-1` 缩放 | `common/home/shell.nix:30`、`core.nix:23`、`users/drinkto/niri.nix:37` | 🟡 | P2 | ⬜ |
+| A6 | 别名 `nrs`/`nrb` 写死 `#e490`；`trusted-users` 写死 `drinkto`；niri 写死 `eDP-1` 缩放 | `modules/home/base/shell.nix:30`、`core.nix:23`、`modules/home/desktop/niri.nix:37` | 🟡 | P2 | ⬜ |
 
 ### 1.2 桌面层
 
@@ -46,7 +50,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | P1 | `wireshark` 放在 `home.packages`，但没启用 `programs.wireshark`，用户不在 `wireshark` 组，非 root 无法抓包 | `settings/packages.nix:135` | 🔴 | P0 | ⬜ |
 | P2 | `localsend` 装了，但防火墙没放行 53317 端口，只能发不能收 | `settings/packages.nix:42` | 🔴 | P0 | ⬜ |
-| P3 | 字体回退：emoji 第一位是文本字体 `Maple Mono CN`；sans/serif 第一位是等宽字体 `JetBrainsMono Nerd Font`，界面正文会变等宽 | `common/nixos/fonts.nix:28-51` | 🔴 | P0 | ⬜ |
+| P3 | 字体回退：emoji 第一位是文本字体 `Maple Mono CN`；sans/serif 第一位是等宽字体 `JetBrainsMono Nerd Font`，界面正文会变等宽 | `modules/nixos/base/fonts.nix:28-51` | 🔴 | P0 | ⬜ |
 | P4 | `packages.desktop` 大多已被 DMS 替代：waybar/mako/fuzzel/swaylock/hyprlock/swayidle/wlogout/swaybg/waypaper/wlsunset；`uwsm`、`zsh` 由系统模块提供 | 已移除上述 Wayland 冗余组件 | 🟡 | P1 | ✅ |
 | P5 | 无效或重复的包：`polkit`（用户包里没意义）、`gnused/gnutar/gawk/which`（基础环境已有）、`vulkan-tools`/`mangohud` 各装两处、`vulkan-loader` 放在 `hardware.graphics.extraPackages`（那里应该放驱动） | `packages.nix`、`graphics.nix`、`gaming.nix` | 🟢 | P1 | ⬜ |
 | P6 | SSH 公钥配了，但 `services.openssh.enable = false`，两者矛盾 | `hosts/e490/default.nix:41` | 🟡 | P0 | ⬜ |
@@ -55,7 +59,7 @@
 
 | # | 问题 | 位置 | 严重 | 阶段 | 状态 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| S1 | HM activation 每次 switch 都联网执行 `flatpak install`，错误被 `>/dev/null 2>&1 \|\| true` 吞掉；flathub remote 在系统层和用户层各加一次 | `users/drinkto/default.nix:105`、`common/nixos/flatpak.nix:10` | 🟡 | P3 | ⬜ |
+| S1 | HM activation 每次 switch 都联网执行 `flatpak install`，错误被 `>/dev/null 2>&1 \|\| true` 吞掉；flathub remote 在系统层和用户层各加一次 | `users/drinkto/default.nix:105`、`modules/nixos/system/flatpak.nix:10` | 🟡 | P3 | ⬜ |
 | S2 | 用 yq 改 Clash Verge 的 `verge.yaml`，GUI 会写回覆盖 | `users/drinkto/default.nix:119` | 🟢 | P3 | ⬜ |
 | S3 | Ghostty `.desktop` 整份复制改写，上游修复后没有提醒删除的机制 | `users/drinkto/default.nix:80` | 🟡 | P1 | ⬜ |
 
@@ -127,7 +131,7 @@ fi
 ### P0-2. Wireshark 抓包权限（P1）
 
 - `settings/packages.nix`：从 `systemTools` 删除 `wireshark`。
-- 新建 `common/nixos/wireshark.nix`（或者合并进 P2 的 `my.dev` 模块）：
+- 新建 `modules/nixos/wireshark.nix`（或者合并进 P2 的 `my.dev` 模块）：
 
 ```nix
 {pkgs, ...}: {
@@ -158,7 +162,7 @@ programs.localsend = {
 
 ### P0-4. 修正字体回退顺序（P3）
 
-文件：`common/nixos/fonts.nix`
+文件：`modules/nixos/base/fonts.nix`
 
 ```nix
 defaultFonts = {
@@ -207,7 +211,7 @@ services.openssh = {
 
 - 默认只启用 Niri + DMS 和 Steam；
 - GNOME、KDE、Hyprland 以注释开关保留在
-  `common/nixos/desktop.nix`；
+  `modules/nixos/desktop/niri.nix`；
 - Niri/DMS 的 Home Manager imports 在 `users/drinkto/default.nix` 中启用，
   GNOME/Hyprland imports 为注释；
 - 切换时手动取消注释并 rebuild，不做运行时一键切换；
@@ -334,7 +338,7 @@ modules/
 }
 ```
 
-`common/nixos/` 只保留真正所有主机都需要的：core、network、audio、fonts、ime、systemd。
+`modules/nixos/` 只保留真正所有主机都需要的：core、network、audio、fonts、ime、systemd。
 
 ### P2-3. e490 专属配置移回主机目录（A1、A6）
 
@@ -343,7 +347,7 @@ modules/
 | Intel + AMD 双显卡、`amdgpu`、switcheroo | `hosts/e490/hardware.nix` |
 | zram 和 sysctl 里按内存量调的值 | `hosts/e490/default.nix`（通用部分留在 common） |
 | DCP-7057 驱动 | `hosts/e490/default.nix` 里设 `my.printing.drivers` |
-| niri 的 `output "eDP-1"` | 按主机拆分：`users/drinkto/niri.nix` 读取 `osConfig.networking.hostName`，或者主机侧提供 `my.display.outputs` |
+| niri 的 `output "eDP-1"` | 按主机拆分：`modules/home/desktop/niri.nix` 读取 `osConfig.networking.hostName`，或者主机侧提供 `my.display.outputs` |
 | `trusted-users = ["drinkto"]` | 改为 `["@wheel"]` |
 | 别名 `nrs`/`nrb` | 改用 `nh os switch` / `nh os build`，配合 P3-5 的 `programs.nh.flake` 自动识别当前主机 |
 

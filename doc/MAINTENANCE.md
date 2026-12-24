@@ -1,7 +1,8 @@
 # NixOS 维护手册
 
 > 面向本仓库的日常维护、上手操作和故障排查。
-> 改配置前先读 `doc/ARCHITECTURE.md`；已知问题与整改计划见 `doc/OPTIMIZATION.md`。
+> 改配置前先读 `AGENTS.md`、`doc/ARCHITECTURE.md`；升级流程见 `doc/UPGRADE.md`，
+> 临时方案见 `doc/WORKAROUNDS.md`。`doc/OPTIMIZATION.md` 主要保留历史整改记录。
 
 ---
 
@@ -11,12 +12,12 @@
 | :--- | :--- |
 | 主机 | `e490`（Lenovo E490，i7-8565U，24G 内存） |
 | 用户 | `drinkto` |
-| 桌面 | Niri + DMS + GDM + Steam 会话；GNOME/KDE/Hyprland 通过注释开关手动启用 |
+| 桌面 | Niri + DMS + GDM + Steam 会话；GNOME/KDE/Hyprland 通过 enable 开关启用 |
 | 引导 | systemd-boot，保留 10 个代际 |
 | 文件系统 | Btrfs：`root` / `home` / `nix` 子卷，zstd |
 | 蓝牙 | Realtek RTL8822BE，BlueZ + `bluetoothctl` |
 | 打印/扫描 | Brother DCP-7057，CUPS + brlaser；`ipp-usb` 同时启用 sane |
-| 代理 | Clash Verge Rev（Mihomo），规则模式 + TUN |
+| 代理 | 默认 Clash Verge Rev（Mihomo，TUN）；可选 dae / v2ray / sing-box |
 | 性能 | zram、`vm.swappiness=10`、fstrim、PPD balanced；不使用 thermald |
 
 ---
@@ -24,13 +25,13 @@
 ## 2. 目录与职责
 
 ```text
-flake.nix                  inputs / outputs 发现 / formatter / nixConfig
-settings/                  stateVersion、substituters、insecure 包、包分组
-hosts/e490/                主机入口、硬件配置、hostName
-users/drinkto/             个人 Home Manager 配置（含默认 Niri/DMS、可选 Hyprland、Obsidian AppImage）
-common/nixos/              所有主机共享的系统配置
-common/home/               所有用户共享的用户配置
-doc/                       架构、桌面配置、迁移记录、本维护手册
+flake.nix                  inputs / outputs / checks / devShell / nixConfig
+settings/                  substituters、permittedInsecurePackages、theme 数据
+hosts/e490/                主机入口、硬件、GPU、打印、hostName、系统功能开关
+users/drinkto/             用户身份、stateVersion、用户层开关
+modules/nixos/             系统级模块：base / desktop / gaming / network / input / system
+modules/home/              用户级模块：base / apps / desktop / input / system
+doc/                       架构、升级、代理、workaround、桌面文档、历史记录
 doc/desktops/              KDE/GNOME/Niri/Hyprland/Steam 分桌面文档
 ```
 
@@ -38,10 +39,10 @@ doc/desktops/              KDE/GNOME/Niri/Hyprland/Steam 分桌面文档
 
 | 内容 | 位置 |
 | :--- | :--- |
-| 系统服务 / 内核 / 网络 | `common/nixos/<name>.nix`，在 `hosts/e490/default.nix` import |
-| 用户级程序配置 | `common/home/` 或 `users/drinkto/` |
-| 全局变量 | `settings/default.nix` |
-| 软件包 | `settings/packages.nix`（注意 system 与 home 两个层） |
+| 系统服务 / 内核 / 网络 | `modules/nixos/<domain>/<name>.nix`，在 `modules/nixos/default.nix` 显式 import，主机设置 `modules.*.enable` |
+| 用户级程序配置 | `modules/home/`（基础在 base，可选软件在 apps/desktop） |
+| 全局变量 / 主题 | `settings/default.nix`、`settings/theme.nix` |
+| 软件包 | 对应模块自己管理；基础包在 `modules/home/base/packages.nix` 或 `modules/nixos/base/packages.nix` |
 | 新主机 | 复制 `hosts/e490/`，改 `variables.nix`，在 flake 自动发现 |
 | 新用户 | 复制 `users/drinkto/`，改 username，在主机入口挂载 |
 
@@ -83,7 +84,7 @@ sudo nixos-rebuild switch --rollback
 # 或 git revert / git switch main
 ```
 
-> **重要**：新建 `hosts/`、`users/`、`common/` 文件后如果不 `git add`，
+> **重要**：新建 `hosts/`、`users/`、`modules/` 文件后如果不 `git add`，
 > `nixos-rebuild --flake` 可能看不到这些文件。
 
 ### 3.1 Git pre-commit
@@ -294,11 +295,15 @@ scanimage -L
 
 打印机显示 `disabled ... Unplugged or turned off` 时先检查 USB/电源，不是配置问题。
 
-### 5.4 代理（Clash Verge）
+### 5.4 代理（默认 Clash Verge；可选 dae / v2ray / sing-box）
+
+代理总开关和后端选择在 `modules/nixos/network/proxy.nix`，默认
+`backend = "clash-verge"`，保证开箱可用。可选后端和切换步骤见
+[`doc/PROXY.md`](PROXY.md)。下面主要记录默认 Clash Verge 的 DNS/运行态维护。
 
 #### 结构
 
-- NixOS 只管理包、service、capabilities：`common/nixos/proxy.nix`。
+- NixOS 只管理包、service、capabilities：`modules/nixos/network/proxy.nix`。
 - Clash Verge 的应用状态在：
 
 ```text
@@ -466,7 +471,7 @@ curl -I https://www.google.com
 Start DNS server(TCP/UDP) error: listen :53: bind: permission denied
 ```
 
-- 当前 `common/nixos/proxy.nix` 已补：
+- 当前 `modules/nixos/network/proxy.nix` 已补：
 
 ```nix
 systemd.services.clash-verge.serviceConfig = {
@@ -585,7 +590,7 @@ powerprofilesctl set balanced
 
 - fcitx5 + Rime，数据方案为雾凇拼音 `rime-ice`，用户配置在
   `~/.local/share/fcitx5/rime/default.custom.yaml`。
-- Rime 的词库/方案由 `common/nixos/ime.nix` 的
+- Rime 的词库/方案由 `modules/nixos/input/fcitx5.nix` 的
   `fcitx5-rime.override { rimeDataPkgs = [ rime-ice rime-data ]; }` 提供。
 - 切换或改了 Rime 配置后，如果方案没生效：
   - 在 fcitx5-configtool 里重新选择 Rime；
@@ -597,11 +602,11 @@ powerprofilesctl set balanced
 触摸板：
 
 - 设备：`Synaptics TM3471-020`（I2C/RMI4），内核已识别。
-- 默认 Niri 会话下，输入配置在 `users/drinkto/niri.nix` 的 `input` 段：
+- 默认 Niri 会话下，输入配置在 `modules/home/desktop/niri.nix` 的 `input` 段：
   `tap`、`natural-scroll`、`dwt`、`accel-profile` 等。
 - GNOME 可选启用时，入口是 **设置 → 鼠标和触摸板**；KDE 可选启用时，
   入口是 **系统设置 → 输入设备 → 触摸板**。
-- `common/nixos/desktop.nix` 里的 `services.libinput` 主要面向 X11/Xorg；
+- `modules/nixos/desktop/libinput.nix` 里的 `services.libinput` 主要面向 X11/Xorg；
   Niri/KDE/GNOME Wayland 分别读取各自配置（Niri 直接读 libinput），
   不要误以为 NixOS 里的 `tapping/disableWhileTyping` 会覆盖 Niri。
 - 如果“打字后不久点击无效”，Niri 下调整 `dwt`；GNOME/KDE 下先关闭桌面设置中的
@@ -613,7 +618,7 @@ powerprofilesctl set balanced
 - 旧配置可能仍保留 KDE 的 `breeze_cursors`/`breeze-dark`；停止使用 KDE 后
   这些主题不在桌面会话的 `XDG_DATA_DIRS` 中，Mutter/GTK/Xcursor 找不到
   光标文件，就会显示灰色方块。
-- 当前由 `common/home/appearance.nix` 统一设置 Adwaita：
+- 当前由 `modules/home/base/appearance.nix` 统一设置 Adwaita：
   `home.pointerCursor` + `gtk` 会写入 `~/.icons/Adwaita`、
   `~/.icons/default/index.theme`、GTK settings.ini 和 dconf；Niri 和可选 GNOME
   都能找到 Adwaita。
@@ -640,10 +645,10 @@ powerprofilesctl set balanced
 
 GNOME 扩展（仅启用 GNOME 时）：
 
-- 默认 Niri 会话不导入 `common/home/gnome.nix`，AppIndicator/kimpanel 不会安装或
+- 默认 Niri 会话不启用 `modules.home.desktop.gnome.enable`，AppIndicator/kimpanel 不会安装或
   启用；Niri/DMS 下输入法继续使用系统 fcitx5 Wayland 前端。
-- 可选 GNOME 由 `common/home/gnome.nix` 的 `programs.gnome-shell.extensions`
-  管理；启用步骤见 `doc/desktops/gnome.md`。
+- 可选 GNOME 由 `modules/home/desktop/gnome.nix` 的 `programs.gnome-shell.extensions`
+  管理；需设置 `modules.home.desktop.gnome.enable = true;`，启用步骤见 `doc/desktops/gnome.md`。
 - 扩展包使用 `pkgs.gnome51Extensions`（当前 GNOME Shell 51.1）；不要直接用
   联合集 `pkgs.gnomeExtensions`，升级时可能选到不兼容的版本。
 - 启用 GNOME 时会启用：
@@ -795,15 +800,16 @@ Steam 下载/代理：
 - gamescope 会话中 Steam UI 的滚动/文字乱码可在 Steam 设置里关闭
   “GPU accelerated rendering in web views”；仍不行时在 `steamArgs`
   加 `-cef-disable-gpu`（会降低部分 UI 流畅度）。
-- 不想保留专用会话时，把 `common/nixos/gaming.nix` 的
-  `gamescopeSession.enable` 改回 `false`。
+- 不想保留整个 Steam 游戏组合时，在 `hosts/e490/default.nix` 设置
+  `modules.gaming.steam.enable = false;`；如果只保留 Steam 但关闭专用 gamescope 会话，
+  可在 `modules/nixos/gaming.nix` 关闭 `gamescopeSession.enable`。
 
 ### 5.8 AppImage / Flatpak
 
 对应模块：
 
-- AppImage：`common/nixos/appimage.nix`
-- Flatpak：`common/nixos/flatpak.nix`
+- AppImage：`modules/nixos/system/appimage.nix`
+- Flatpak：`modules/nixos/system/flatpak.nix`
 
 AppImage：
 
@@ -874,11 +880,11 @@ OpenCode：
 
 Starship：
 
-- `common/home/shell.nix` 配置了目录、git、Nix shell、命令耗时和右侧时间。
+- `modules/home/base/shell.nix` 配置了目录、git、Nix shell、命令耗时和右侧时间。
 - zsh + oh-my-zsh 负责插件，starship 负责提示符。
 - 改完执行：
   ```bash
-  home-manager switch --flake ~/Documents/nixos#drinkto
+  home-manager switch --flake ~/Documents/nixos#e490
   # 或 sudo nixos-rebuild switch --flake ~/Documents/nixos#e490
   ```
 - 检查：
@@ -900,18 +906,20 @@ Niri + DMS（GDM 默认会话）
 Steam（gamescope + Big Picture）
 ```
 
-GNOME、KDE、Hyprland 默认关闭，开关以注释形式保留：
+GNOME、KDE、Hyprland 默认关闭，通过系统/用户层 enable 开关控制：
 
-- `common/nixos/desktop.nix`
-- `users/drinkto/default.nix`（当前启用 DMS/niri；Hyprland、GNOME 可选 import）
-- `common/home/appearance.nix`（通用 GTK/光标外观，默认导入）
-- `common/home/gnome.nix`（仅启用 GNOME 时导入）
+- 系统开关：`hosts/e490/default.nix` 的 `modules.desktop.*.enable`
+- 用户开关：`users/drinkto/default.nix` 的 `modules.home.desktop.*.enable`
+- 系统模块：`modules/nixos/desktop/{niri,gdm,gnome,kde,hyprland,libinput}.nix`
+- 用户模块：`modules/home/desktop/{niri,gnome,hyprland}.nix`
+- 通用外观：`modules/home/base/appearance.nix`、`settings/theme.nix`
+- DMS：`users/drinkto/default.nix` 的 `programs.dank-material-shell`
 
 切换步骤：
 
 ```bash
-# 关闭 Niri/DMS，取消目标桌面的注释，调整 defaultSession
-sudo nixos-rebuild build --flake .#e490
+nix flake check --show-trace
+nixos-rebuild build --flake .#e490
 sudo nixos-rebuild switch --flake .#e490
 # 注销后在 GDM 会话菜单选择
 niri validate -c ~/.config/niri/config.kdl
@@ -995,7 +1003,7 @@ curl -I https://www.google.com
 ### 配置体检
 
 ```bash
-nix flake check --no-build --show-trace
+nix flake check --show-trace
 nix fmt .
 grep -rn "/nix/store/" --include="*.nix" .
 grep -rn "TODO\|FIXME" --include="*.nix" .
@@ -1008,6 +1016,10 @@ grep -rn "TODO\|FIXME" --include="*.nix" .
 - `doc/desktops/README.md`：桌面配置总览
 - `doc/desktops/kde.md`、`gnome.md`、`niri.md`、`hyprland.md`、`steam.md`
 - `doc/ARCHITECTURE.md`：架构与编码规则
-- `doc/OPTIMIZATION.md`：已知问题清单、整改路线（P0–P4）与迁移记录
-- `doc/GUIDE.md`：设计参考
-- `doc/AGENT.md`：AI agent 操作指引
+- `doc/UPGRADE.md`：升级/验证/回滚流程
+- `doc/WORKAROUNDS.md`：临时方案与移除条件
+- `doc/PROXY.md`：代理后端配置与切换
+- `doc/DECISIONS.md`：架构决策记录
+- `doc/OPTIMIZATION.md`：历史整改记录（历史参考）
+- `doc/GUIDE.md`：历史设计参考
+- `AGENTS.md`：AI agent 操作指引

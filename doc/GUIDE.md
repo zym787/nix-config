@@ -1,8 +1,8 @@
-> **状态**：本文是设计参考。实际迁移已完成，结构为 `hosts/e490` + `users/drinkto`
-> + `common/{nixos,home}` + `settings/`，构建命令 `sudo nixos-rebuild build --flake .#e490`。
-> 文中的 `pc-main`、`alice` 等是占位名；实际执行顺序以 `doc/OPTIMIZATION.md` 和迁移记录为准。
+> **历史设计参考**：本文记录早期的架构探索和参考配置对比。当前目录已重构为
+> `hosts/` + `users/` + `modules/{nixos,home}` + `settings/`，具体开关和边界以
+> `AGENTS.md`、`doc/ARCHITECTURE.md` 为准；下文部分路径为历史写法。
 >
-> 当前桌面为 Niri + DMS + Steam；GNOME/KDE/Hyprland 是注释开关，启用与键位
+> 当前桌面为 Niri + DMS + Steam；GNOME/KDE/Hyprland 通过 enable 开关启用，启用与键位
 > 见 `doc/desktops/README.md` 及各桌面文档。本文不重复桌面操作细节。
 
 在多设备与多用户并存的真实场景里（涵盖笔记本、桌面 PC、SBC 单板计算机，且单台设备上可能同时有日常使用、嵌入式开发、娱乐等多个账号），**最核心的难点是理清“机器”与“人”的边界**。八份优秀配置的共同经验是：**`hosts/` 管机器，`users/` 管人，两者完全正交**；而新手最容易犯的错误，是把用户配置焊死在主机目录里，导致换机或加人只能复制粘贴。
@@ -116,9 +116,9 @@ let hostVars = import ./variables.nix;
 in {
   imports = [
     ./hardware-configuration.nix
-    ../../common/nixos/core.nix
-    ../../common/nixos/desktop.nix
-    ../../common/nixos/audio.nix
+    ../../modules/nixos/base/core.nix
+    ../../modules/nixos/desktop/niri.nix
+    ../../modules/nixos/base/audio.nix
     # ...
   ];
 
@@ -165,7 +165,7 @@ in {
 }
 ```
 
-`common/home/default.nix` 是所有用户的“底座”：
+`modules/home/default.nix` 是所有用户的“底座”：
 
 ```nix
 { ... }:
@@ -293,8 +293,8 @@ nix fmt
 | 变量 | `settings/` | 全局变量 + 包分组 |
 | 主机 | `hosts/<hostname>/` | hardware + 主机变量 + 启用哪些用户 |
 | 用户 | `users/<username>/` | 个人 Home Manager 配置 |
-| 共享系统 | `common/nixos/` | 所有主机共享的系统配置 |
-| 共享用户 | `common/home/` | 所有用户共享的用户基础 |
+| 共享系统 | `modules/nixos/` | 所有主机共享的系统配置 |
+| 共享用户 | `modules/home/` | 所有用户共享的用户基础 |
 | 可选模块 | `modules/` | 按需启用的软件 |
 
 ## 规则
@@ -340,7 +340,7 @@ git mv nixos/hardware-configuration.nix hosts/e490/hardware-configuration.nix
 
 此步 `build` 应仍通过。
 
-### Step 3：拆分 `configuration.nix` → `common/nixos/`
+### Step 3：拆分 `configuration.nix` → `modules/nixos/`
 
 逐块搬迁，每搬一块删掉原块，`build` 一次：
 
@@ -356,11 +356,11 @@ git mv nixos/hardware-configuration.nix hosts/e490/hardware-configuration.nix
 
 搬完后旧 `configuration.nix` 只留 `users.users`（下一步迁入主机）。
 
-### Step 4：拆分 `home.nix` → `common/home/`
+### Step 4：拆分 `home.nix` → `modules/home/`
 
-1. `git.nix`、`shell.nix` 放入 `common/home/`（所有用户共享）。
+1. `git.nix`、`shell.nix` 放入 `modules/home/`（所有用户共享）。
 2. 个人化包和配置放入 `users/alice/default.nix`（假设当前用户是 alice）。
-3. `common/home/default.nix` 聚合上述共享模块。
+3. `modules/home/default.nix` 聚合上述共享模块。
 
 ### Step 5：建立主机入口与变量
 
@@ -380,14 +380,14 @@ let hostVars = import ./variables.nix;
 in {
   imports = [
     ./hardware-configuration.nix
-    ../../common/nixos/core.nix
-    ../../common/nixos/network.nix
-    ../../common/nixos/desktop.nix
-    ../../common/nixos/audio.nix
-    ../../common/nixos/fonts.nix
-    ../../common/nixos/ime.nix
-    ../../common/nixos/printing.nix
-    ../../common/nixos/systemd.nix
+    ../../modules/nixos/base/core.nix
+    ../../modules/nixos/base/network.nix
+    ../../modules/nixos/desktop/niri.nix
+    ../../modules/nixos/base/audio.nix
+    ../../modules/nixos/base/fonts.nix
+    ../../modules/nixos/input/fcitx5.nix
+    ../../hosts/e490/printing.nix
+    ../../modules/nixos/base/systemd.nix
   ];
   networking.hostName = hostVars.hostName;
   system.stateVersion = settings.stateVersion;
@@ -454,7 +454,7 @@ git add -A && git commit -m "refactor: migrate to hosts/users architecture"
 
 | 场景 | 解法 |
 | :--- | :--- |
-| laptop / PC / SBC 混合 | `hosts/<描述性主机名>/` 各自独立，共享 `common/nixos/` |
+| laptop / PC / SBC 混合 | `hosts/<描述性主机名>/` 各自独立，共享 `modules/nixos/` |
 | 单设备多账号（日常/开发/娱乐） | `users/<username>/` 独立目录，主机入口按需启用 |
 | 同一用户多设备 | `users/<username>/` 被多个 `hosts/` import，差异在主机入口局部覆盖 |
 | 新手看得懂 | 目录名全部是 `hosts`、`users`、`modules`、`common`、`settings` 等原生术语 |
