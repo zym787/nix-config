@@ -3,29 +3,44 @@
   # 主机特有变量（当前只有 hostName）。
   hostVars = import ./variables.nix;
 in {
-  # 共享系统配置；主机特有硬件单独放 hardware-configuration.nix。
+  # 共享系统配置；主机特有硬件和开关在本文件控制。
   imports = [
     ./hardware-configuration.nix
-    ../../common/nixos/core.nix
-    ../../common/nixos/network.nix
-    ../../common/nixos/proxy.nix
-    ../../common/nixos/bluetooth.nix
-    ../../common/nixos/desktop.nix
-    ../../common/nixos/graphics.nix
-    ../../common/nixos/gaming.nix
-    ../../common/nixos/appimage.nix
-    ../../common/nixos/flatpak.nix
-    ../../common/nixos/audio.nix
-    ../../common/nixos/fonts.nix
-    ../../common/nixos/ime.nix
-    ../../common/nixos/printing.nix
-    ../../common/nixos/systemd.nix
-    ../../common/nixos/performance.nix
-    ../../common/nixos/localsend.nix
+    ./graphics.nix
+    ./printing.nix
+    ../../modules/nixos
   ];
 
   # 主机名来自 variables.nix，保证磁盘/SSH/mDNS 名称一致。
   networking.hostName = hostVars.hostName;
+
+  # 状态版本属于主机自身，不从全局 settings 继承。
+  system.stateVersion = "25.05";
+
+  # 系统功能开关：当前保持 Niri + GDM + Steam 的行为。
+  modules = {
+    desktop = {
+      gdm.enable = true;
+      niri.enable = true;
+      libinput.enable = true;
+    };
+
+    gaming.steam.enable = true;
+
+    network = {
+      proxy.enable = true;
+      localsend.enable = true;
+    };
+
+    input.fcitx5.enable = true;
+
+    system = {
+      bluetooth.enable = true;
+      performance.enable = true;
+      flatpak.enable = true;
+      appimage.enable = true;
+    };
+  };
 
   # 系统级 zsh；用户的 .zshrc/插件由 Home Manager 管理。
   programs.zsh.enable = true;

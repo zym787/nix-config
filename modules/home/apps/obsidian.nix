@@ -4,9 +4,11 @@
 # Nixpkgs 的 obsidian 包在当前 Electron/沙箱环境下无法稳定启动，因此不使用。
 {
   config,
+  lib,
   pkgs,
   ...
 }: let
+  cfg = config.modules.home.apps.obsidian;
   appImageDir = "${config.home.homeDirectory}/Applications/AppImages";
   launcher = pkgs.writeShellScriptBin "obsidian-appimage" ''
     set -euo pipefail
@@ -26,24 +28,29 @@
     exec "$app" "$@"
   '';
 in {
-  home.packages = [launcher];
+  options.modules.home.apps.obsidian.enable =
+    lib.mkEnableOption "Obsidian official AppImage launcher";
 
-  # 创建集中管理目录；AppImage 文件本身不进入 Nix store 或 git。
-  home.file."Applications/AppImages/.keep".text = "";
+  config = lib.mkIf cfg.enable {
+    home.packages = [launcher];
 
-  xdg.dataFile."applications/obsidian-appimage.desktop".text = ''
-    [Desktop Entry]
-    Version=1.0
-    Type=Application
-    Name=Obsidian
-    GenericName=Knowledge Base
-    Comment=Obsidian official AppImage
-    Exec=${launcher}/bin/obsidian-appimage %U
-    Icon=accessories-text-editor
-    Terminal=false
-    Categories=Office;TextEditor;
-    MimeType=x-scheme-handler/obsidian;text/markdown;
-    StartupNotify=true
-    StartupWMClass=obsidian
-  '';
+    # 创建集中管理目录；AppImage 文件本身不进入 Nix store 或 git。
+    home.file."Applications/AppImages/.keep".text = "";
+
+    xdg.dataFile."applications/obsidian-appimage.desktop".text = ''
+      [Desktop Entry]
+      Version=1.0
+      Type=Application
+      Name=Obsidian
+      GenericName=Knowledge Base
+      Comment=Obsidian official AppImage
+      Exec=${launcher}/bin/obsidian-appimage %U
+      Icon=accessories-text-editor
+      Terminal=false
+      Categories=Office;TextEditor;
+      MimeType=x-scheme-handler/obsidian;text/markdown;
+      StartupNotify=true
+      StartupWMClass=obsidian
+    '';
+  };
 }

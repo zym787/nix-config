@@ -1,13 +1,6 @@
 # 所有主机共享的系统级基础配置。
 # 主机特有硬件、hostName、用户列表放在 hosts/<host>/default.nix。
-{
-  settings,
-  pkgs,
-  ...
-}: let
-  # 包分组来自 settings/packages.nix；system 组装到系统 profile。
-  packages = settings.packages {inherit pkgs;};
-in {
+{settings, ...}: {
   # 允许 unfree 软件；只放行确实需要的不安全包。
   nixpkgs.config = {
     allowUnfree = true;
@@ -37,13 +30,10 @@ in {
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.systemd-boot.configurationLimit = 10;
 
-  # 状态兼容版本：来自 settings，保持 25.05，不随系统 26.11 改动。
-  system.stateVersion = settings.stateVersion;
   time.timeZone = "Asia/Shanghai";
 
-  # 系统 locale；中文输入法在 common/nixos/ime.nix。
+  # 系统 locale；中文输入法在 modules/nixos/input/fcitx5.nix。
   i18n = {
-    # defaultLocale = "en_US.UTF-8";
     defaultLocale = "zh_CN.UTF-8";
     supportedLocales = [
       "en_US.UTF-8/UTF-8"
@@ -54,6 +44,6 @@ in {
     ];
   };
 
-  # 系统级基础包（vim/wget/git/curl 等）；GUI 和日常软件在 home.packages。
-  environment.systemPackages = packages.system;
+  # 保留 X11/XWayland 兼容；GDM 默认走 Wayland，Niri 使用 xwayland-satellite。
+  services.xserver.enable = true;
 }
