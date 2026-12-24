@@ -3,6 +3,7 @@ name: flake-check
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 # 同一分支的新 push 取消旧任务，节省 CI 资源。
 concurrency:
@@ -19,11 +20,20 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: cachix/install-nix-action@v31
 
-      # 通用检查，不绑定具体主机：
-      # - nix flake check 评估所有 nixosConfigurations；
-      # - 构建 checks.<system>.formatting，验证 alejandra 格式；
-      # - 不在这里 build 完整系统闭包，也不部署设备。
-      - name: Flake eval + formatting
-        run: nix flake check --show-trace
+      # 所有检查由 flake checks 统一声明，本地 `nix flake check` 与 CI 一致：
+      # - formatting: alejandra 格式检查
+      # - eval-tests: 默认桌面/会话/代理/状态版本等配置不变量
+      # - niri-config: 生成的 Niri 配置通过 niri validate
+      # - statix / deadnix: Nix 静态检查
+      # CI 只验证评估和构建，不部署真实设备。
+      - name: Flake checks (format, eval, lint, niri)
+        run: nix flake check --show-trace --print-build-logs
+
+      # 额外验证独立 Home Manager 输出可被评估；Niri/GDM 等系统配置仍走
+      # nixosConfigurations.e490，不在这里执行 switch。
+      - name: Evaluate standalone Home Manager output
+        run: nix eval --raw .#homeConfigurations.e490.activationPackage.drvPath

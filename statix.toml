@@ -1,0 +1,4 @@
+# Keep bug-finding lints; disable purely stylistic rules that conflict with
+# this repository's module style.
+disabled = ["manual_inherit_from", "repeated_keys", "empty_pattern"]
+ignore = ["**/hardware-configuration.nix"]
