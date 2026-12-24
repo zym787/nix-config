@@ -29,6 +29,7 @@ in {
 
     network = {
       proxy.enable = true;
+      proxy.backend = "clash-verge";
       localsend.enable = true;
     };
 
