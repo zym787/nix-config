@@ -38,7 +38,8 @@
 │   │   └── system/               # bluetooth/performance/flatpak/appimage
 │   └── home/                     # 用户级模块，modules/home/default.nix 显式 imports
 │       ├── base/                 # appearance/git/shell/packages（always-on）
-│       ├── apps/                 # clash-verge/ghostty/obsidian/opencode
+│       ├── agents/               # codex/claude-code/opencode（官方 programs.* 配置）
+│       ├── apps/                 # clash-verge/ghostty/obsidian
 │       ├── desktop/              # niri/hyprland/gnome
 │       ├── input/rime.nix        # Rime 用户配置
 │       └── system/flatpak.nix    # Flatpak 用户级镜像/应用初始化
@@ -68,7 +69,7 @@
 | 系统基础 | `modules/nixos/base/` | 永远需要的 Nix/boot/locale/网络/音频/字体/基础包 | 可选软件开关 |
 | 系统功能 | `modules/nixos/{desktop,gaming,network,input,system}/` | 可开关的系统功能，组合官方配置 | 个人身份、个人 dotfiles |
 | 用户基础 | `modules/home/base/` | 通用外观、git、shell、基础 CLI 工具 | 可选桌面、个人软件开关 |
-| 用户软件 | `modules/home/apps/` 等 | 单软件配置/无官方模块的包装 | 系统级服务 |
+| 用户软件 | `modules/home/apps/`、`modules/home/agents/` | 单软件配置/无官方模块的包装/编码 agent 配置 | 系统级服务 |
 | 用户入口 | `users/drinkto/default.nix` | 用户身份、stateVersion、用户层开关 | 大量软件配置 |
 | 数据 | `settings/` | 镜像源、insecure 包、theme 纯数据 | 模块逻辑 |
 | 文档 | `doc/`、`AGENTS.md` | 架构、升级、workaround、桌面/代理说明 | 与实际路径矛盾的旧说明 |
@@ -141,14 +142,23 @@ modules.home = {
   apps = {
     clash-verge.enable = true;
     obsidian.enable = true;
-    opencode.enable = true;
   };
   input.rime.enable = true;
   system.flatpak.enable = true;
 };
 programs.kitty.enable = true;
 programs.ghostty.enable = true;
+programs.claude-code.enable = true;
+programs.codex.enable = true;
+programs.opencode.enable = true;
 ```
+
+编码 agent（Codex / Claude Code / OpenCode）的模块在 `modules/home/agents/`：
+它们不定义自定义 `enable` 开关，而是直接跟随官方 `programs.*.enable`：
+- `codex.nix`：启用时合并最小安全设置到 `~/.codex/config.toml`；
+- `claude-code.nix`：启用时合并非敏感设置并安装 `claude-monitor`；
+- `opencode.nix`：启用 `programs.opencode` 时同时安装 `opencode-desktop`。
+登录态/API key/MCP 等运行时配置留在用户目录，不写进 Nix store 或 git。
 
 ### 4.3 禁止事项
 

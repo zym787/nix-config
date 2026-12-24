@@ -19,7 +19,7 @@
 ```text
 hosts/e490/          机器专属配置：硬件、GPU、打印、主机功能开关
 modules/nixos/       系统级模块：base 始终启用；desktop/gaming/network/input/system 按需启用
-modules/home/        用户级模块：base 始终启用；apps/desktop/input/system 按需启用
+modules/home/        用户级模块：base 始终启用；agents/apps/desktop/input/system 按需启用
 users/drinkto/       个人身份、用户层开关、极少量个人覆盖
 settings/            全局数据：镜像源、insecure 包、theme
 doc/                 架构、升级、workaround、桌面/代理文档
@@ -27,6 +27,7 @@ doc/                 架构、升级、workaround、桌面/代理文档
 
 - **系统级选项**：`hosts/e490/default.nix` 优先，只对跨多个官方配置的功能定义 `modules.<domain>.<feature>.enable`。
 - **用户级软件**：优先使用 Home Manager/NixOS 官方 `programs.*.enable`、`services.*.enable`；无官方模块或需要组合多个包时，才定义 `modules.home.apps.<name>.enable`。
+- **编码 agent**：Codex / Claude Code / OpenCode 使用官方 `programs.codex`、`programs.claude-code`、`programs.opencode`；非敏感配置放 `modules/home/agents/`，密钥/登录态不入库。
 - **不要**为已有官方 enable 的单一软件再造一层同义开关。
 - **主机专属**参数不要放 `modules/` 公共模块。
 - **主题/颜色/字体**统一放 `settings/theme.nix`（纯数据），不要在多个模块复制。

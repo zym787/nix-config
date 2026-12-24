@@ -19,7 +19,6 @@
     apps = {
       clash-verge.enable = true;
       obsidian.enable = true;
-      opencode.enable = true;
     };
 
     input.rime.enable = true;
@@ -29,6 +28,11 @@
   # 简单软件优先使用 Home Manager 官方 enable 开关。
   programs.kitty.enable = true;
   programs.ghostty.enable = true;
+
+  # 编码 agent：非敏感配置集中在 modules/home/agents/。
+  programs.claude-code.enable = true;
+  programs.codex.enable = true;
+  programs.opencode.enable = true;
 
   # DMS 由 flake 的 dms input 提供，Niri/Hyprland 共用。
   programs.dank-material-shell = {

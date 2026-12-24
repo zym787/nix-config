@@ -6,10 +6,13 @@
     ./base/packages.nix
     ./base/shell.nix
 
+    ./agents/claude-code.nix
+    ./agents/codex.nix
+    ./agents/opencode.nix
+
     ./apps/clash-verge.nix
     ./apps/ghostty.nix
     ./apps/obsidian.nix
-    ./apps/opencode.nix
 
     ./desktop/gnome.nix
     ./desktop/hyprland.nix

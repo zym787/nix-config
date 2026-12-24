@@ -58,7 +58,7 @@
 | 桌面环境 | Niri + DMS（Dux Shell）；GNOME/KDE/Hyprland 为可选 enable 开关 |
 | 显示管理 | DMS Greeter（greetd + dux-greeter，Niri compositor）；默认 Niri，另保留 Steam 游戏会话 |
 | 终端 | Ghostty + Kitty + zsh + oh-my-zsh + starship |
-| AI 工具 | OpenCode TUI（`opencode`）+ OpenCode Desktop（`opencode-desktop`） |
+| Agent 工具 | Codex CLI + Claude Code + OpenCode TUI/Desktop（配置在 `modules/home/agents/`） |
 | 音频 | PipeWire（PulseAudio 兼容层） |
 | 输入法 | fcitx5 + Rime（雾凇拼音 rime-ice），启用 Wayland 前端 |
 | 引导 | systemd-boot（保留 10 个代际） |
@@ -90,17 +90,26 @@ GNOME 扩展（AppIndicator、kimpanel）随 GNOME 默认关闭，仅在启用 G
 - [Hyprland](doc/desktops/hyprland.md)
 - [Steam gamescope](doc/desktops/steam.md)
 
-## OpenCode
+## 编码 Agent
 
-同时保留：
+默认启用三个编码 agent：
 
 ```bash
-opencode            # TUI，适合终端内工作
-opencode-desktop    # Electron 桌面客户端
+codex               # OpenAI Codex CLI
+claude              # Claude Code
+opencode            # OpenCode TUI
+opencode-desktop    # OpenCode Desktop
 ```
 
-两者共享 `~/.config/opencode` / 用户数据；版本更新跟随 `nix flake update`，
-不是应用内自更新。
+- 开关在 `users/drinkto/default.nix`，直接使用官方 `programs.codex.enable`、
+  `programs.claude-code.enable`、`programs.opencode.enable`；
+- 非敏感配置统一在 `modules/home/agents/`：
+  - `codex.nix`：声明 `~/.codex/config.toml` 的最小安全设置；
+  - `claude-code.nix`：声明 Claude Code 非敏感设置并安装 `claude-monitor`；
+  - `opencode.nix`：在 `programs.opencode.enable` 下安装 `opencode-desktop`；
+- 登录态/API key（如 `~/.codex/auth.json`、`~/.claude/settings.json` 中的 env）
+  和 OpenCode 的 MCP/插件配置保持在用户目录，不进入 Nix store 或 git；
+- 版本更新跟随 `nix flake update`，不是应用内自更新。
 
 ## 代理
 

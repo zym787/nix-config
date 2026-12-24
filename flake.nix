@@ -139,6 +139,10 @@
         ok = homeDrinkto.programs.dank-material-shell.enable;
       }
       {
+        name = "coding-agents-enabled";
+        ok = homeDrinkto.programs.claude-code.enable && homeDrinkto.programs.codex.enable && homeDrinkto.programs.opencode.enable;
+      }
+      {
         name = "home-niri-enabled";
         ok = homeDrinkto.modules.home.desktop.niri.enable;
       }

@@ -47,12 +47,9 @@
     libreoffice
     folio
 
-    # AI 客户端（opencode / opencode-desktop 在 apps/opencode.nix）
+    # AI 周边客户端（编码 agent 在 modules/home/agents/）
     cherry-studio
     cc-switch
-    codex
-    claude-code
-    claude-monitor
     repomix
 
     # 通用 CLI 工具

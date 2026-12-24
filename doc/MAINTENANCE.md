@@ -854,17 +854,30 @@ flatpak run com.baidu.NetDisk
   时文件选择器走 gtk）。
 - 不要把 Flathub 的安装写进 `environment.systemPackages`，两者是不同体系。
 
-### 5.9 OpenCode / Starship
+### 5.9 编码 Agent / Starship
 
-OpenCode：
+编码 agent（Codex / Claude Code / OpenCode）：
 
-- 同时安装 **TUI** `opencode` 和桌面版 `opencode-desktop`：
+- 启用开关在 `users/drinkto/default.nix`，直接使用 Home Manager 官方
+  `programs.codex.enable`、`programs.claude-code.enable`、`programs.opencode.enable`；
+- 非敏感配置集中在 `modules/home/agents/`：
+  - `codex.nix`：`programs.codex.mutableSettings` + 最小安全设置
+    （`approval_policy = "on-request"`、`sandbox_mode = "workspace-write"`）；
+  - `claude-code.nix`：`programs.claude-code.mutableSettings` + `theme = "dark"`，
+    并安装 `claude-monitor`；
+  - `opencode.nix`：在 `programs.opencode.enable` 为 true 时同时安装
+    `opencode-desktop`；
+- 使用命令：
   ```bash
+  codex
+  claude
   opencode
   opencode-desktop
   ```
-- 两者共享用户配置/会话数据；数据在用户目录，不能提交到仓库；
-  升级跟随 nixpkgs。
+- 登录态/API key（如 `~/.codex/auth.json`、`~/.claude/settings.json` 的 `env`）
+  和 OpenCode 的 `~/.config/opencode` 插件/MCP 配置属于用户运行态数据，不能提交到
+  仓库；需要认证时分别执行 `codex login`、`claude` 登录流程或使用现有用户配置；
+- 升级跟随 nixpkgs。
 
 Starship：
 

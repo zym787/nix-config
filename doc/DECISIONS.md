@@ -22,7 +22,9 @@
 - **状态**：adopted
 - **决策**：
   - `modules/nixos/desktop/niri.nix` → `modules.desktop.niri.enable`；
-  - `modules/home/apps/opencode.nix` → `modules.home.apps.opencode.enable`；
+  - `modules/home/apps/clash-verge.nix` → `modules.home.apps.clash-verge.enable`；
+  - `modules/home/agents/{codex,claude-code,opencode}.nix` 跟随官方
+    `programs.codex` / `programs.claude-code` / `programs.opencode`，不另造同义开关；
   - `modules/nixos/default.nix` 与 `modules/home/default.nix` 显式列出 imports。
 - **原因**：方便人类和 agent 通过路径/grep 定位；避免自动扫描的隐式行为。
 - **复查触发**：模块数量超过单文件维护舒适度时再使用目录/default.nix 分组。
