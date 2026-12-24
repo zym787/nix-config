@@ -32,6 +32,7 @@
 
     # 全局变量/包分组，传给 NixOS 和 Home Manager 模块。
     settings = import ./settings {inherit inputs;};
+    theme = import ./settings/theme.nix;
 
     # 自动发现 hosts/ 下的主机目录；以 _ 开头的目录（如 _template）会被忽略。
     hostNames =
@@ -45,7 +46,7 @@
     mkHost = host:
       nixpkgs.lib.nixosSystem {
         inherit system;
-        specialArgs = {inherit inputs settings;};
+        specialArgs = {inherit inputs settings theme;};
         modules = [
           ./hosts/${host}/default.nix
           home-manager.nixosModules.home-manager
@@ -54,7 +55,7 @@
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
             # 用户模块也需要 inputs 和 settings（stateVersion、包分组等）。
-            home-manager.extraSpecialArgs = {inherit inputs settings;};
+            home-manager.extraSpecialArgs = {inherit inputs settings theme;};
           }
         ];
       };

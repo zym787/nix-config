@@ -7,9 +7,9 @@
   # 统一使用 Adwaita，避免依赖已停用的 KDE 光标/图标主题。
   home.pointerCursor = {
     enable = true;
-    name = "Adwaita";
+    name = theme.cursorName;
     package = pkgs.adwaita-icon-theme;
-    size = 24;
+    size = theme.cursorSize;
     gtk.enable = true;
     x11.enable = true;
   };
@@ -17,8 +17,8 @@
   gtk = {
     enable = true;
     font = {
-      name = "Fira Code";
-      size = 10;
+      name = theme.font;
+      size = theme.fontSize;
     };
     iconTheme = {
       name = "Adwaita";

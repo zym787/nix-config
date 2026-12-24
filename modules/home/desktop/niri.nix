@@ -4,6 +4,7 @@
   config,
   lib,
   pkgs,
+  theme,
   ...
 }: let
   cfg = config.modules.home.desktop.niri;
@@ -58,15 +59,15 @@ in {
 
           focus-ring {
               width 2
-              active-color "#7fc8ff"
-              inactive-color "#505050"
+              active-color "${theme.accent}"
+              inactive-color "${theme.inactive}"
           }
 
           border {
               off
               width 2
-              active-color "#7fc8ff"
-              inactive-color "#303030"
+              active-color "${theme.accent}"
+              inactive-color "${theme.borderInactive}"
           }
       }
 
