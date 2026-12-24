@@ -103,6 +103,12 @@ opencode-desktop    # OpenCode Desktop
 
 - 开关在 `users/drinkto/default.nix`，直接使用官方 `programs.codex.enable`、
   `programs.claude-code.enable`、`programs.opencode.enable`；
+- 包来自 flake input `llm-agents`（每日更新，版本由 `flake.lock` 锁定），
+  不等待 nixpkgs 跟进；更新命令：
+  ```bash
+  nix flake update llm-agents
+  just update-agents    # 等价快捷命令
+  ```
 - 非敏感配置统一在 `modules/home/agents/`：
   - `codex.nix`：声明 `~/.codex/config.toml` 的最小安全设置；
   - `claude-code.nix`：声明 Claude Code 非敏感设置并安装 `claude-monitor`；

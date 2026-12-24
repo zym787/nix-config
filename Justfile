@@ -17,6 +17,9 @@ switch host="e490":
 eval-config host="e490":
     nix eval --raw .#nixosConfigurations.{{host}}.config.system.build.toplevel.drvPath
 
+update-agents:
+    nix flake update llm-agents
+
 proxy-status:
     systemctl status clash-verge --no-pager -n 5
 

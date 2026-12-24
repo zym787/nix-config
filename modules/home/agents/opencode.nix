@@ -5,9 +5,14 @@
   config,
   lib,
   pkgs,
+  inputs,
   ...
-}: {
+}: let
+  agentPkgs = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
+in {
   config = lib.mkIf config.programs.opencode.enable {
-    home.packages = [pkgs.opencode-desktop];
+    # TUI 和桌面版都跟随 llm-agents.nix 的每日更新包。
+    programs.opencode.package = lib.mkDefault agentPkgs.opencode;
+    home.packages = [agentPkgs.opencode-desktop];
   };
 }

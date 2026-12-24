@@ -86,3 +86,20 @@
   登录界面依赖 Niri 作为 greeter compositor。
 - **复查触发**：DMS Greeter 登录失败或与 DMS 主题同步不兼容；上游提供稳定
   release 可跟随、或改用其他 greetd greeter 时。
+
+## D-008：编码 agent 包使用 llm-agents.nix
+
+- **状态**：adopted
+- **背景**：Codex、Claude Code、OpenCode 更新频率高于 nixpkgs 合并速度；继续用
+  nixpkgs 包会长期滞后。
+- **决策**：
+  - 新增 flake input `llm-agents`（`github:numtide/llm-agents.nix`，上游每日更新）；
+  - `modules/home/agents/{codex,claude-code,opencode}.nix` 用 `programs.*.package`
+    覆盖为 `inputs.llm-agents.packages.${system}.*`，官方 Home Manager 模块其余选项不变；
+  - Numtide 二进制缓存通过 `nixConfig` 和系统 `nix.settings` 同时配置；
+  - agent 版本单独用 `nix flake update llm-agents` 更新，与 nixpkgs 更新分离。
+- **代价**：flake 多一个 input 及一套 nixpkgs 求值；依赖第三方二进制缓存（公钥已在
+  `settings/default.nix`/`flake.nix` 中固定）。更新前仍按 `doc/WORKAROUNDS.md`
+  复查兼容性。
+- **复查触发**：nixpkgs 能稳定跟上版本、llm-agents 停止维护或缓存不可用、或需要
+  完全自建时。

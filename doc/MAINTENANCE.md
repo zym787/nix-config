@@ -877,7 +877,17 @@ flatpak run com.baidu.NetDisk
 - 登录态/API key（如 `~/.codex/auth.json`、`~/.claude/settings.json` 的 `env`）
   和 OpenCode 的 `~/.config/opencode` 插件/MCP 配置属于用户运行态数据，不能提交到
   仓库；需要认证时分别执行 `codex login`、`claude` 登录流程或使用现有用户配置；
-- 升级跟随 nixpkgs。
+- 包来自 flake input `llm-agents`（`github:numtide/llm-agents.nix`，上游每日更新），
+  版本记录在 `flake.lock`；要升级 agent 工具时单独执行：
+  ```bash
+  nix flake update llm-agents
+  nix flake check --show-trace
+  nixos-rebuild build --flake .#e490
+  ```
+  不要在更新 agent 时顺带更新 nixpkgs，便于定位问题；
+- 使用 Numtide 二进制缓存 `https://cache.numtide.com`（公钥在
+  `settings/default.nix` / `flake.nix`），避免 Codex 等大闭包本地编译；
+- 其它软件仍跟随 nixpkgs/nix flake update。
 
 Starship：
 

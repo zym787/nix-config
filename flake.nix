@@ -27,6 +27,12 @@
       url = "git+https://github.com/duxlabs-dev/dux-greeter?rev=ce1cd4a3574a953670a843cc2be93e3466b01700";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # 编码 agent 的最新打包（Codex / Claude Code / OpenCode），每日更新。
+    # 更新：nix flake update llm-agents；版本由 flake.lock 锁定。
+    llm-agents = {
+      url = "github:numtide/llm-agents.nix";
+    };
   };
 
   outputs = {
@@ -232,6 +238,12 @@
       "https://mirrors.cernet.edu.cn/nix-channels/store"
       # flake 命令的官方兜底；系统级列表由 NixOS 默认值补上官方源。
       "https://cache.nixos.org"
+    ];
+    extra-substituters = [
+      "https://cache.numtide.com"
+    ];
+    extra-trusted-public-keys = [
+      "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
     ];
   };
 }

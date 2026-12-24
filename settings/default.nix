@@ -13,6 +13,14 @@
     "https://mirrors.cernet.edu.cn/nix-channels/store"
   ];
 
+  # llm-agents.nix 的每日构建缓存（Codex / Claude Code / OpenCode）。
+  extraSubstituters = [
+    "https://cache.numtide.com"
+  ];
+  extraTrustedPublicKeys = [
+    "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+  ];
+
   # 必须显式放行的不安全包；卸载依赖它们的软件后要同步删除对应条目。
   permittedInsecurePackages = [
     # Codex / opencode 相关工具链的构建依赖

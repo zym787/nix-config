@@ -33,6 +33,9 @@ nix flake update home-manager
 
 # 3. dms / dank-greeter 是固定 rev 的 input，按需修改 flake.nix 中的 rev 后再更新
 #    先查看上游变更，再更新 flake.lock 对应节点
+
+# 4. 编码 agent（Codex / Claude Code / OpenCode）单独跟随 llm-agents（上游每日更新）
+nix flake update llm-agents
 ```
 
 每次更新后都执行：
@@ -111,6 +114,8 @@ Niri 配置和 Home Manager 文件由 `home-manager.backupFileExtension = "hm-ba
 - 检查 `nix flake check` 和 `nixos-rebuild build`；
 - 检查 `nix.gc` 自动清理是否保留足够回滚代际；
 - 对 `dms`、`dank-greeter`、Niri、GNOME 等外部 input 的版本变更记录到 `doc/WORKAROUNDS.md` 或升级提交说明中；
+- 编码 agent 包由 `llm-agents` input 提供，更新时只执行 `nix flake update llm-agents`，
+  并与 nixpkgs 更新分开验证；
 - 新增主机/用户前先确认 `hosts/` 与 `users/` 的边界，避免把主机专属配置写进公共模块。
 
 ## 6. CI 与本地检查

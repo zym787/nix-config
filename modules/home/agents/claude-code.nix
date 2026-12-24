@@ -6,10 +6,14 @@
   config,
   lib,
   pkgs,
+  inputs,
   ...
 }: {
   config = lib.mkIf config.programs.claude-code.enable {
     programs.claude-code = {
+      # 使用 llm-agents.nix 的每日更新包，而不是等待 nixpkgs 跟进。
+      package = lib.mkDefault inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code;
+
       mutableSettings = true;
       settings = {
         theme = "dark";

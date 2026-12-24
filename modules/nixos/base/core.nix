@@ -15,6 +15,8 @@
     experimental-features = ["nix-command" "flakes"];
     trusted-users = ["drinkto"];
     substituters = settings.substituters;
+    extra-substituters = settings.extraSubstituters;
+    extra-trusted-public-keys = settings.extraTrustedPublicKeys;
   };
 
   # 自动清理旧代际，并定期去重/优化 store。
