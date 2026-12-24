@@ -238,6 +238,25 @@ niri validate -c ~/.config/niri/config.kdl
 
 配置错误时从 TTY 修改 `modules/home/desktop/niri.nix`，或按 `Ctrl+Alt+F2` 登录修复。
 
+### 注销后停在 TTY1 控制台
+
+如果屏幕停在 TTY1 的系统控制台日志（例如最后一行是 `Started Power Profiles daemon`），
+先检查是否刚切换过显示管理器：
+
+```bash
+journalctl -b -u display-manager --no-pager
+journalctl -b -u greetd --no-pager
+systemctl status display-manager --no-pager
+loginctl list-sessions
+```
+
+常见原因是 `nixos-rebuild switch` 更换 DM 时不会重启运行中的
+`display-manager.service`（日志会出现 `NOT restarting ... display-manager.service`），
+旧 GDM/Niri 会话仍占用 VT/DRM，新的 `greetd`/DMS Greeter 启动失败。此时旧会话的
+Niri 注销流程通常已经执行（可看到 `niri: quitting as requested`），问题不在 DMS
+注销事件传递。处理方式：重启系统，或从 TTY 执行
+`sudo systemctl restart display-manager.service` 后重新登录。
+
 ### X11 应用无法启动
 
 Niri 通过 `xwayland-satellite` 支持 XWayland。确认系统包里有

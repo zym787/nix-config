@@ -78,3 +78,4 @@ doc/                 架构、升级、workaround、桌面/代理文档
 | `bind: permission denied`（Clash DNS） | TUN 需要 53 能力 | 检查 `modules/nixos/network/proxy.nix` 的 Clash capability |
 | `assertion` backend 配置失败 | dae/v2ray/sing-box 配置缺失或冲突 | 查 `doc/PROXY.md` 对应 backend |
 | Niri 登录黑屏 | KDL 配置错误 | `niri validate -c ~/.config/niri/config.kdl`，查看 `journalctl --user-unit=niri -b` |
+| 切换 DM 后注销停在 TTY1 控制台 | `nixos-rebuild switch` 不会重启运行中的 `display-manager.service`，旧会话占用 VT/DRM | 重启系统，或 TTY 执行 `sudo systemctl restart display-manager.service`；查 `journalctl -b -u greetd` |

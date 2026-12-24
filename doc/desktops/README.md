@@ -79,6 +79,12 @@ programs.dank-material-shell.enable = true;
    ```
 5. 注销，在 DMS Greeter 登录界面选择目标桌面（greeter 会记住上次选择）。
 
+> **切换显示管理器（GDM ↔ DMS Greeter ↔ SDDM）时**：`nixos-rebuild switch` 不会自动
+> 重启正在运行的 `display-manager.service`，旧会话和新的 greetd 可能争用 VT/DRM，
+> 导致注销后停在 TTY1 控制台而没有登录界面。切换 DM 后请重启系统，或从 TTY 执行
+> `sudo systemctl restart display-manager.service`，再用
+> `systemctl status display-manager --no-pager` 确认指向预期服务。
+
 Niri + DMS 和 Steam 默认启用，不需要额外操作。
 
 ## 通用回滚

@@ -59,6 +59,13 @@ nix store diff-closures <旧 result> result
 sudo nixos-rebuild switch --flake .#e490
 ```
 
+> **切换显示管理器时**：如果本次修改更换了 DM（例如 GDM ↔ DMS Greeter ↔ SDDM），
+> `nixos-rebuild switch` 会记录 `NOT restarting ... display-manager.service`，
+> 旧 DM 会话可能仍占用 VT/DRM；新服务虽然被启动，但 greeter 可能失败，注销后会停在
+> TTY1 控制台（例如最后一行是 `Started Power Profiles daemon`）。切换 DM 后请直接
+> 重启系统，或从 TTY 执行 `sudo systemctl restart display-manager.service`，并确认
+> `systemctl status display-manager`、`loginctl list-sessions` 正常。
+
 重启或注销后验证：
 
 ```bash

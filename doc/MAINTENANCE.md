@@ -923,6 +923,11 @@ sudo nixos-rebuild switch --flake .#e490
 niri validate -c ~/.config/niri/config.kdl
 ```
 
+如果切换的是显示管理器（GDM ↔ DMS Greeter ↔ SDDM），`nixos-rebuild switch` 会跳过
+重启当前运行中的 `display-manager.service`（日志显示 `NOT restarting ... display-manager.service`）。
+切换后请重启系统，或从 TTY 执行 `sudo systemctl restart display-manager.service`；
+否则可能在注销后停在 TTY1 控制台而没有新的登录界面。
+
 详细文档：
 
 - [桌面配置总览](desktops/README.md)
