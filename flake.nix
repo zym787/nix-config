@@ -117,6 +117,13 @@
         ok = !e490.services.displayManager.gdm.enable;
       }
       {
+        name = "system-generations-keep-10";
+        ok =
+          !e490.nix.gc.automatic
+          && e490.boot.loader.systemd-boot.configurationLimit == 10
+          && builtins.hasAttr "nix-gc-system-generations" e490.systemd.timers;
+      }
+      {
         name = "dms-greeter-enabled";
         ok = e490.programs.dms-greeter.enable && e490.services.greetd.enable;
       }

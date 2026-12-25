@@ -387,9 +387,13 @@ nh os info                            # 带闭包大小
 
 ### 清理
 
+系统每周按数量清理一次，只保留最新 **10 个系统代际**（不按时间过期）；
+`configurationLimit = 10` 同时把 systemd-boot 菜单限制为 10 项。长时间不构建也不会因为 14 天过期而丢失最近 10 个代际。
+
 ```bash
-sudo nix-collect-garbage --delete-older-than 365d   # 清理 365 天前的代际
-sudo nix-collect-garbage -d                         # 清理所有旧代际（慎用）
+sudo nix-env -p /nix/var/nix/profiles/system --delete-generations +10
+sudo nix-collect-garbage
+sudo nix-collect-garbage -d   # 清理所有旧代际（慎用）
 ```
 
 ### 格式化

@@ -112,7 +112,7 @@ Niri 配置和 Home Manager 文件由 `home-manager.backupFileExtension = "hm-ba
 
 - 查看并清理旧 workaround；
 - 检查 `nix flake check` 和 `nixos-rebuild build`；
-- 检查 `nix.gc` 自动清理是否保留足够回滚代际；
+- 检查系统代际清理服务 `nix-gc-system-generations.timer` 是否保留足够回滚代际（当前保留最新 10 个，不按时间清理）；
 - 对 `dms`、`dank-greeter`、Niri、GNOME 等外部 input 的版本变更记录到 `doc/WORKAROUNDS.md` 或升级提交说明中；
 - 编码 agent 包由 `llm-agents` input 提供，更新时只执行 `nix flake update llm-agents`，
   并与 nixpkgs 更新分开验证；
