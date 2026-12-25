@@ -124,7 +124,7 @@ Niri 配置和 Home Manager 文件由 `home-manager.backupFileExtension = "hm-ba
 
 ## 6. CI 与本地检查
 
-- CI 运行 `nix flake check --show-trace`，包含格式、eval tests、Niri 配置校验和
+- CI 运行 `nix flake check --show-trace`，包含格式、eval tests、启用 Niri 时的配置校验和
   statix/deadnix 静态检查；
 - 本地可用：
   ```bash

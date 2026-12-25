@@ -8,7 +8,7 @@ KDE Plasma 当前**默认关闭**。默认桌面是 Niri + DMS；DMS Greeter 作
 - 桌面：KDE Plasma 6（可选）
 - 显示管理器：DMS Greeter（greetd + dux-greeter）
 - 默认会话：Niri（`defaultSession = "niri"`）
-- KDE 系统级开关在 `hosts/e490/default.nix`，默认关闭
+- KDE 通过主机入口的官方选项 `services.desktopManager.plasma6.enable` 启用，默认关闭
 - KDE 与 Steam 都可以在 DMS Greeter 选择；当前只默认启用 Niri + Steam
 
 ## 启用 KDE

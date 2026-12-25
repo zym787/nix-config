@@ -13,7 +13,7 @@
 | 主机 | `e490`（Lenovo E490，i7-8565U，24G 内存） |
 | 用户 | `drinkto` |
 | 桌面 | Niri + DMS + DMS Greeter + Steam 会话；GNOME/KDE/Hyprland 通过 enable 开关启用 |
-| 引导 | systemd-boot，保留 10 个代际 |
+| 引导 | systemd-boot，启动菜单保留最近 10 项 |
 | 文件系统 | Btrfs：`root` / `home` / `nix` 子卷，zstd |
 | 蓝牙 | Realtek RTL8822BE，BlueZ + `bluetoothctl` |
 | 打印/扫描 | Brother DCP-7057，CUPS + brlaser；`ipp-usb` 同时启用 sane |
@@ -75,9 +75,9 @@ nix eval --raw .#homeConfigurations.e490.activationPackage.drvPath
 
 - 评估 NixOS 系统输出；
 - `formatting`：alejandra 格式检查；
-- `eval-tests`：默认会话、DMS Greeter/greetd、代理默认、stateVersion、DMS 等配置不变量；
-- 启用 Niri 用户配置时，`niri-config` 对生成文件运行 `niri validate`。
-- `statix` / `deadnix`：Nix 静态检查；
+- `eval-tests`：默认会话、DMS Greeter/greetd、代理默认、stateVersion、DMS、编码工具和 `gc-monthly-90d` 等配置不变量；
+- 启用 Niri 用户配置时，`niri-config` 对生成文件运行 `niri validate`；
+- `statix` / `deadnix`：Nix 静态检查。
 
 CI 验证 e490 的默认配置，独立用户输出由第二条命令求值。完整构建、切换及回滚见[升级手册](UPGRADE.md)。
 
@@ -813,7 +813,7 @@ GNOME、KDE、Hyprland 默认关闭，通过系统/用户层 enable 开关控制
 
 - [桌面开关对照](desktops/README.md)列出主机入口中的官方选项和组合功能。
 - 用户入口 `users/drinkto/default.nix` 控制 Niri、Hyprland 和 GNOME 扩展。
-- 系统模块：`modules/nixos/desktop/{default,niri,dms-greeter,libinput}.nix`
+- 系统模块：`modules/nixos/desktop/{default,niri,dms-greeter,libinput,audio,fonts}.nix`
 - 用户模块：`modules/home/desktop/{niri,gnome,hyprland}.nix`
 - 通用外观：`modules/home/base/appearance.nix`、`settings/theme.nix`
 - DMS：`users/drinkto/default.nix` 的 `programs.dank-material-shell`

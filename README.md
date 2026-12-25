@@ -27,6 +27,13 @@ nix flake check --show-trace
 nixos-rebuild build --flake .#e490
 ```
 
+系统代际由 NixOS 内置的 `nix.gc` 每月自动清理 90 天前的旧代际；`configurationLimit = 10` 只限制 systemd-boot 启动菜单条目，不负责删除 profile 代际。需要立即按数量保留最新 10 个时：
+
+```bash
+sudo nix-env -p /nix/var/nix/profiles/system --delete-generations +10
+sudo nix-collect-garbage
+```
+
 ## 支持平台
 
 当前仅配置 `x86_64-linux`。规划中的 `a200i-dk`、`bikini` 和用户 `drinkto-dev`、`sega` 尚无对应输出。接入前请按[扩展计划](doc/GUIDE.md#第二台主机的接入顺序)核对硬件与权限。
@@ -42,7 +49,7 @@ nixos-rebuild build --flake .#e490
 | Agent 工具 | Codex CLI + Claude Code + OpenCode TUI/Desktop（配置在 `modules/home/agents/`） |
 | 音频 | PipeWire（PulseAudio 兼容层） |
 | 输入法 | fcitx5 + Rime（雾凇拼音 rime-ice），启用 Wayland 前端 |
-| 引导 | systemd-boot（保留 10 个代际） |
+| 引导 | systemd-boot（启动菜单保留最近 10 项） |
 | 文件系统 | Btrfs（`root` / `home` / `nix` 子卷，zstd 压缩） |
 | 打印 | CUPS + brlaser（Brother DCP-7057） |
 | 蓝牙 | BlueZ + `bluetoothctl`（Realtek RTL8822BE） |
@@ -333,7 +340,7 @@ E490 上 **不启用 thermald**：该机的 `thinkpad_acpi dytc_lapmode` 会让 
 ## 镜像与网络
 
 - **Git 源**：`https://mirrors.tuna.tsinghua.edu.cn/git/nixpkgs.git`
-- **二进制缓存**：清华 / 中科大 / 官方（在 `settings/default.nix` 和 `modules/nixos/base/core.nix` 中配置）
+- **二进制缓存**：清华 / 上交 / 中科大 / CERNET / 官方，以及 `llm-agents` 使用的 Numtide 缓存（在 `settings/default.nix`、`flake.nix` 中配置）
 - **代理**：如需为 `nix-daemon` 配置代理，参考下方 `systemd.services.nix-daemon.environment` 示例
 
 > 注意：`flake.nix` 中的 `nixConfig` 只影响 flake 自身评估，`sudo nixos-rebuild` 构建时使用系统 `nix.settings.substituters`。
