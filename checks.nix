@@ -62,6 +62,7 @@
       name = "gc-monthly-90d";
       ok =
         e490.nix.gc.automatic
+        && builtins.elem "monthly" e490.nix.gc.dates
         && e490.nix.gc.options == "--delete-older-than 90d"
         && e490.boot.loader.systemd-boot.configurationLimit == 10;
     }

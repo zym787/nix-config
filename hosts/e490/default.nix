@@ -12,7 +12,7 @@
     ../../modules/nixos
   ];
 
-  # systemd-boot：保留最近 10 个代际，避免 boot 分区无限增长。
+  # systemd-boot：启动菜单最多显示最近 10 项，避免 boot 分区无限增长。
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.systemd-boot.configurationLimit = 10;
