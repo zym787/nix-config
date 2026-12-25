@@ -6,20 +6,20 @@
 [![platform](https://img.shields.io/badge/platform-x86__64--linux-blue)](#支持平台)
 [![built with Nix](https://img.shields.io/static/v1?logo=nixos&logoColor=white&label=&message=Built%20with%20Nix&color=41439a)](https://builtwithnix.org)
 
-基于 Flake + Home Manager 的 NixOS 配置。当前实际部署一台 `e490` 和一个
-`drinkto` 用户；其他设备与用户仍在计划中。
+这份配置管理一台 ThinkPad E490 和用户 `drinkto`。打开[主机入口](hosts/e490/default.nix)看机器提供哪些服务，打开[用户入口](users/drinkto/default.nix)看个人软件和设置。
 
 ## 从这里开始
 
-| 任务 | 入口 |
-| :--- | :--- |
-| 理解目录、模块与开关 | [架构说明](doc/ARCHITECTURE.md) |
-| 修改配置或与 agent 协作 | [Agent 指引](AGENTS.md) |
-| 更新 input、构建、切换与回滚 | [升级手册](doc/UPGRADE.md) |
-| 排查桌面、代理与日常维护 | [维护手册](doc/MAINTENANCE.md)、[桌面总览](doc/desktops/README.md)、[代理说明](doc/PROXY.md) |
-| 查看已知限制与后续改进 | [待办](doc/BACKLOG.md)、[临时方案](doc/WORKAROUNDS.md) |
+| 目标 | 阅读顺序 |
+| --- | --- |
+| 第一次读 Nix | [查一个值，读懂模块，再完成一次小改动](doc/GUIDE.md) |
+| 已有明确的修改目标 | [按任务找入口](doc/ARCHITECTURE.md#按任务找入口) → [验证与回滚](doc/UPGRADE.md) |
+| 交给编码工具协助 | [协作约定](AGENTS.md) → [四个可复制的提示词](doc/GUIDE.md#给-agent-的任务示例) |
+| 了解为何这样拆分 | [模板对照与取舍](doc/DECISIONS.md) → [扩展计划](doc/GUIDE.md#扩展计划) |
+| 处理运行问题 | [维护手册](doc/MAINTENANCE.md)、[桌面](doc/desktops/README.md)、[代理](doc/PROXY.md) |
+| 查已知限制 | [待办](doc/BACKLOG.md)、[兼容措施与移除条件](doc/WORKAROUNDS.md) |
 
-第一次修改可以跟着[用 Ghostty 定位配置](doc/ARCHITECTURE.md#第一次改配置)操作。改配置前阅读 [AGENTS.md](AGENTS.md)、[架构说明](doc/ARCHITECTURE.md)和[升级手册](doc/UPGRADE.md)。新增文件先按路径暂存。
+在启用 flakes 的 NixOS 主机上，从仓库根目录运行以下命令。新增文件需要先按路径加入 Git。构建成功后在 `result` 查看产物，切换系统需要用户确认。
 
 ```bash
 git status --short --branch
@@ -27,50 +27,9 @@ nix flake check --show-trace
 nixos-rebuild build --flake .#e490
 ```
 
-以上命令只验证和构建。切换需由用户确认。后续升级与新增设备见[扩展计划](doc/GUIDE.md)。
-
-## 项目状态
-
-| 项目 | 状态 |
-| :--- | :--- |
-| CI | flake 检查：格式、eval tests、Niri 配置、statix/deadnix（不部署设备） |
-| 最近更新 | 见顶部 `last commit` 徽章 |
-| 系统 | NixOS `nixos-unstable` |
-| 平台 | `x86_64-linux` |
-| 桌面 | Niri + DMS + DMS Greeter；Steam 游戏会话；GNOME/KDE/Hyprland 为 enable 开关 |
-| 配置方式 | Flake + Home Manager（system module 集成） |
-| 已知问题 / 后续计划 | 见 `doc/BACKLOG.md`；架构决策见 `doc/DECISIONS.md` |
-
 ## 支持平台
 
-当前只支持 **`x86_64-linux`**。`aarch64-linux`、Darwin 尚未配置；
-新增平台需要在 `flake.nix` 扩展 `system`，并补对应 host/module。
-
-## 设备
-
-目前只启用1台主机 `e490`
-
-| 是否启用 | 主机名 | 类型 | 说明 |
-| :--- | :--- | :--- | :--- |
-| 启用 | `e490` | 笔记本（laptop-work） | 主力工作机 |
-| 未配置 | `a200i-dk` | SBC（sbc-home） | 推理服务器（计划） |
-| 未配置 | `bikini` | 桌面 PC（pc-main） | 桌面机（计划） |
-
-> 新增设备时按 `doc/ARCHITECTURE.md` 链接的[扩展计划](doc/GUIDE.md)操作，
-> 重新生成硬件配置并核对主机专属设置。
-
-## 用户
-
-目前只启用1个用户 `drinkto`
-
-| 是否启用 | 用户名 | 说明 |
-| :--- | :--- | :--- |
-| 启用 | `drinkto` | 日常使用 |
-| 未配置 | `drinkto-dev` | 嵌入式开发专用账号（计划） |
-| 未配置 | `sega` | 家庭成员（计划） |
-
-> 同一设备上的多个账号用后缀区分用途，如 `drinkto` / `drinkto-dev` / `drinkto-game`。
-> 新增用户时复制 `users/drinkto/`，并在主机入口挂载；详见 `doc/ARCHITECTURE.md`。
+当前仅配置 `x86_64-linux`。规划中的 `a200i-dk`、`bikini` 和用户 `drinkto-dev`、`sega` 尚无对应输出。接入前请按[扩展计划](doc/GUIDE.md#第二台主机的接入顺序)核对硬件与权限。
 
 ## 技术栈
 
@@ -204,7 +163,7 @@ AppImage 统一放在：
 ~/Applications/AppImages/
 ```
 
-当前已放置官方 **Obsidian 1.15.0** AppImage。nixpkgs 的 `obsidian` 包在该
+需自行放置官方 Obsidian AppImage。nixpkgs 的 `obsidian` 包在该
 Electron/沙箱环境下无法稳定启动，因此已从 Nix 包列表移除；使用：
 `modules/home/apps/obsidian.nix` 生成启动器和桌面快捷方式。
 
@@ -383,7 +342,7 @@ E490 上 **不启用 thermald**：该机的 `thinkpad_acpi dytc_lapmode` 会让 
 
 ### 构建报 `Refusing to evaluate package ... is marked as insecure`
 
-按提示把包名追加到 `settings/default.nix` 的 `permittedInsecurePackages`，并加注释说明原因。
+先确认依赖来源，优先升级或替换。确需例外时在 `settings/default.nix` 限定具体版本，并在[临时方案](doc/WORKAROUNDS.md)记录原因与移除条件。
 
 ### 构建报 `Failed to connect` / `i/o timeout`
 
@@ -420,7 +379,7 @@ ls ~/.config/autostart/ | grep -i 软件名
 
 ## 设计与参考
 
-[维护与扩展计划](doc/GUIDE.md) 记录四份参考配置的取舍和新增主机、用户的步骤。[决策记录](doc/DECISIONS.md) 说明现有约定的原因。
+[决策记录](doc/DECISIONS.md) 对比本地模板，解释每项选择的代价和复查条件。
 
 - NixOS 选项搜索：https://search.nixos.org/options
 - Home Manager 选项：https://nix-community.github.io/home-manager/options.xhtml

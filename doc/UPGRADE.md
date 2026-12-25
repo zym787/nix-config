@@ -1,15 +1,21 @@
 # 升级与维护手册
 
-本文件说明如何安全更新 NixOS、Home Manager 和自定义 input。原则是：
-**先在分支上验证，再构建，再由用户确认 switch；失败可回滚。**
+先在分支上验证和构建，用户确认后再切换。日常排错见[维护手册](MAINTENANCE.md)。多人共用工作区时由一人负责更新 `flake.lock`。
 
-本页是升级命令的入口；日常故障排查见 `doc/MAINTENANCE.md`。
-多 agent 同时工作时，更新 `flake.lock` 的任务由一位负责人独占，
-其他 agent 可审查升级说明和构建结果，避免并发更新同一个 lock 文件。
+## 只改配置时
+
+按路径暂存新增文件，再从仓库根目录验证。仅调整现有配置无需更新任何 input。最后一条在涉及用户环境时运行，可验证独立激活包的实际构建，不会应用配置或覆盖系统构建的 `result`。
+
+```bash
+git diff --check HEAD
+nix flake check --show-trace
+nixos-rebuild build --flake .#e490
+nix build .#homeConfigurations.e490.activationPackage --no-link
+```
 
 ## 1. 升级前
 
-1. 确认工作区干净，记录当前代际：
+1. 核对工作区和当前代际。
    ```bash
    git status
    nix flake metadata
@@ -22,34 +28,28 @@
    ```bash
    nix flake check --show-trace
    nixos-rebuild build --flake .#e490
-   baseline=$(readlink -f result)
+   nix_baseline=$(readlink -f result)
    ```
 
 ## 2. 更新顺序
 
 在记录基线的同一终端中，每轮只选下面一项。完成验证后再为下一轮记录新基线。
 
-```bash
-# 1. 先更新 nixpkgs
-nix flake update nixpkgs
+| 目标 | 单次命令 | 应复查 |
+| --- | --- | --- |
+| 系统包与 Niri、GNOME | `nix flake update nixpkgs` | 模块弃用、包例外、桌面扩展 |
+| Home Manager | `nix flake update home-manager` | 共用的 nixpkgs、选项重命名、用户激活 |
+| DMS | `nix flake update dms` | 先核对上游再修改固定 rev，见 WA-001 |
+| 登录界面 | `nix flake update dank-greeter` | 同上，另核对与 DMS 的兼容性，见 WA-007 |
+| 编码工具 | `nix flake update llm-agents` | 独立版本与缓存，和系统包分轮验证 |
 
-# 2. 再更新 home-manager（它 follows nixpkgs）
-nix flake update home-manager
-
-# 3. dms / dank-greeter 是固定 rev 的 input，按需修改 flake.nix 中的 rev 后再更新
-#    先查看上游变更，再更新 flake.lock 对应节点
-
-# 4. 编码 agent（Codex / Claude Code / OpenCode）单独跟随 llm-agents（上游每日更新）
-nix flake update llm-agents
-```
-
-每次更新后都执行：
+检查 `git diff -- flake.lock` 确认更新范围，留意传递依赖。每轮验证成功再继续。
 
 ```bash
 nix flake check --show-trace
 nixos-rebuild build --flake .#e490
-nix eval --raw .#homeConfigurations.e490.activationPackage.drvPath
-nix store diff-closures "$baseline" result
+nix build .#homeConfigurations.e490.activationPackage --no-link
+nix store diff-closures "$nix_baseline" result
 ```
 
 重点检查：
@@ -100,12 +100,10 @@ flatpak remotes --columns=name,url
 ```bash
 # 回滚系统代际
 sudo nixos-rebuild switch --rollback
-
-# 或回滚 git 提交后重新 build/switch
-git revert <commit>
 ```
 
-回滚会恢复系统/用户配置和代际，但不会恢复：
+代际回滚不修改 Git。需要撤销已提交的变更时，先确定对应提交，再用 `git revert` 并重新验证。以下数据通常需要单独恢复。
+
 - `~/.config` 中应用自己写入的运行态配置；
 - Flatpak 用户数据；
 - Clash Verge 订阅/规则；
@@ -118,8 +116,8 @@ Niri 配置和 Home Manager 文件由 `home-manager.backupFileExtension = "hm-ba
 
 - 查看并清理旧 workaround；
 - 检查 `nix flake check` 和 `nixos-rebuild build`；
-- 如需清理旧代际，按 `doc/MAINTENANCE.md` 4.2 节手动保留最新 10 个（系统不自动清理）；
-- 对 `dms`、`dank-greeter`、Niri、GNOME 等外部 input 的版本变更记录到 `doc/WORKAROUNDS.md` 或升级提交说明中；
+- 检查 `nix.gc` 自动清理是否保留足够回滚代际；
+- 将 `dms`、`dank-greeter` 等 input 和 nixpkgs 中桌面组件的版本变更记录到 `doc/WORKAROUNDS.md` 或升级提交说明中；
 - 编码 agent 包由 `llm-agents` input 提供，更新时只执行 `nix flake update llm-agents`，
   并与 nixpkgs 更新分开验证；
 - 新增主机/用户前先确认 `hosts/` 与 `users/` 的边界，避免把主机专属配置写进公共模块。

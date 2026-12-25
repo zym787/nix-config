@@ -4,8 +4,6 @@
     ./base/core.nix
     ./base/packages.nix
 
-    ./desktop/niri.nix
-    ./desktop/dms-greeter.nix
     ./gaming.nix
     ./network/proxy.nix
     ./input/fcitx5.nix

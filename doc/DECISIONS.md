@@ -1,109 +1,73 @@
-# 架构与维护决策记录
+# 架构选择与依据
 
-本文记录当前版本采用的结构性决策，避免后续修改重新引入过度设计或临时方案。
-详细目录和开关规则以 `doc/ARCHITECTURE.md` 与 `AGENTS.md` 为准。
+当前只有一台 x86_64 笔记本和一个日常账户。设计要让初学者能沿着真实配置学习，也要让下一台无桌面设备可以单独选择软件和服务。实际文件关系见[架构说明](ARCHITECTURE.md)。
 
-## D-001：采用标准 NixOS/Home Manager modules，而非自定义开关框架
+## 用三件事比较方案
 
-- **状态**：adopted
-- **背景**：Koru 的 `modules-enables.nix` 在小型单机配置中直观，但需要维护自定义发现、
-  漂移断言和依赖表；Nyx 的 profiles/roles/custom module tree 对当前单机过重。
-- **决策**：
-  - 基础设施放在 `modules/nixos/base/`，用户按需导入 `modules/home/base/` 中的 shell 和外观。
-  - 复合功能使用 `modules.<domain>.<feature>.enable`（`lib.mkEnableOption`）；
-  - 单一软件优先使用官方 `programs.*.enable`、`services.*.enable`；
-  - 显式 `default.nix` imports，不使用隐藏自动扫描；
-  - 只为真正跨配置组合的功能加自定义开关。
-- **代价**：某些用户要查看不同 namespace 的开关；文档和 eval tests 负责导航和验证。
-- **复查触发**：应用数量大幅增长、需要独立用户 profile 或多台主机时再评估。
+| 方案 | 给个人加一个程序 | 换一台屏幕不同的机器 | 新增无桌面主机 |
+| --- | --- | --- | --- |
+| 全部放在一个系统文件里 | 从一处起步最容易 | 需要从整机设置里分离用户偏好 | 需要逐项挑出可复用配置 |
+| 按目录自动扫描并生成开关 | 同类模块多时批量注册省事 | 仍要约定差异来源和覆盖顺序 | 需解释哪些文件被发现、哪些默认启用 |
+| 显式入口与可选模块 | 普通安装改一个列表，有官方选项就改入口 | 两种用户输出共用一个本机差异文件 | 复用基础清单，单独选择引导、网络和账户，省去图形环境导入 |
 
-## D-002：显式 import + 文件路径对应 option 路径
+采用第三种。代价是新增共享模块要手动导入，新增主机要在 flake 注册。漏掉导入的文件可能通过格式检查却没有生效，所以验收需要查询实际选项。换方案的理由应能指出具体重复、漏配或维护成本。
 
-- **状态**：adopted
-- **决策**：
-  - `modules/nixos/desktop/niri.nix` → `modules.desktop.niri.enable`；
-  - `modules/home/apps/clash-verge.nix` → `modules.home.apps.clash-verge.enable`；
-  - `modules/home/agents/{codex,claude-code,opencode}.nix` 跟随官方
-    `programs.codex` / `programs.claude-code` / `programs.opencode`，不另造同义开关；
-  - `modules/nixos/default.nix` 与 `modules/home/default.nix` 显式列出 imports。
-- **原因**：方便人类和 agent 通过路径/grep 定位；避免自动扫描的隐式行为。
-- **复查触发**：模块数量超过单文件维护舒适度时再使用目录/default.nix 分组。
+## 哪些原则需要调整
 
-## D-003：默认保留 Clash Verge，代理后端可切换
+### D-001 官方选项和功能组合
 
-- **状态**：adopted
-- **决策**：
-  - 默认 `modules.network.proxy.backend = "clash-verge"`，保证开箱可上网；
-  - 同时支持 `dae`、`v2ray`、`sing-box`，通过同一个总开关和 enum 切换；
-  - 每个非 Clash 后端必须提供自己的配置，缺失时 evaluation assertion 阻止静默失败。
-- **原因**：Clash Verge GUI 和订阅管理成熟；dae/v2ray/sing-box 适合配置即代码/高级场景，
-  但不能在无配置时替代默认方案。
-- **复查触发**：nixpkgs 中 Clash Verge 维护状态、DMS/网络环境变化或代理方案迁移时。
+曾经只为转发一个选项就维护一个模块。现在直接用官方接口，原有自定义名称已移除。仓库外如有覆盖配置，按下面的对应关系迁移。
 
-## D-004：主题与状态版本分层
+| 旧开关 | 现用选项 | 需要同时核对 |
+| --- | --- | --- |
+| `modules.desktop.gnome.enable` | `services.desktopManager.gnome.enable` | 与 Niri 会话互斥 |
+| `modules.desktop.kde.enable` | `services.desktopManager.plasma6.enable` | 会话名 `plasma` |
+| `modules.desktop.hyprland.enable` | `programs.hyprland.enable` | 原行为还需 `programs.hyprland.withUWSM` |
+| `modules.home.desktop.gnome.enable` | `programs.gnome-shell.enable` | Home Manager 负责扩展 |
+| `modules.desktop.libinput.enable` | `services.libinput.enable` | 桌面公共配置提供 Xorg 输入偏好 |
+| `modules.system.bluetooth.enable` | `hardware.bluetooth.enable` | 上电行为和 BlueZ 配置 |
+| `modules.system.appimage.enable` | `programs.appimage.enable` | 直接执行需启用 `binfmt` |
+| `modules.network.localsend.enable` | `programs.localsend.enable` | 按局域网需求决定 `openFirewall` |
 
-- **状态**：adopted
-- **决策**：
-  - `settings/theme.nix` 只放颜色、字体、光标等纯数据，通过 specialArgs 传入；
-  - `system.stateVersion` 在 `hosts/e490/default.nix`，`home.stateVersion` 在
-    `users/drinkto/default.nix`；不从全局 settings 继承；
-  - 不在迁移中改变 stateVersion 的值。
-- **原因**：主题改一处即可影响多应用；stateVersion 属于主机/用户兼容性边界。
+[Steam](../modules/nixos/gaming.nix)和[代理](../modules/nixos/network/proxy.nix)有跨服务依赖或互斥规则，保留组合选项。若未来只剩一条转发赋值，就可以删除该层。
 
-## D-005：CI 验证配置不变量，不自动部署
+### D-002 按归属拆分，按用途导入
 
-- **状态**：adopted
-- **决策**：
-  - `nix flake check` 检查格式、eval tests 和 Niri 配置；
-  - CI 只做评估/构建检查，不执行 `nixos-rebuild switch`；
-  - 本地使用 `just` 或文档命令构建，最终由用户确认切换。
-- **参考**：Misterio77/ryan4yin 的 eval tests 与“不自动部署个人设备”实践。
+系统基础曾经会装入浏览器、音频、字体和 Xorg。现在由图形主机显式导入[桌面公共配置](../modules/nixos/desktop/default.nix)。即使目录名叫 `base`，也只表示该层的共享内容。用户自己决定是否需要共享的 shell 和 GTK 外观。个人软件、别名与 Git 身份归用户。
 
-## D-006：先稳定单机结构，不提前引入多机框架
+为 E490 增加[用户差异文件](../hosts/e490/drinkto.nix)多了一次导入，换来 Niri 缩放和构建别名在系统与独立用户配置中的一致性。无主机差异的账户可以直接挂载用户入口。新用户需要重新决定权限、主题来源和家目录。
 
-- **状态**：adopted
-- **决策**：当前不引入 flake-parts、haumea、Colmena、deploy-rs、独立 `profile/`。
-  等出现第二台主机、多系统或明显 output 膨胀时再迁移，并保留现有路径作为基础。
-- **原因**：参考仓库 ryan4yin 的文档也指出，复杂 outputs 结构是为大量机器准备的；
-  当前单机更适合短 flake 和显式结构。
+### D-003 至 D-005 保留运行边界
 
-## D-007：显示管理器使用与 Niri + DMS 配套的 DMS Greeter
+- **代理**。默认 Clash Verge。切换前需要可用配置和回退方式。模块断言能检查配置是否提供，无法验证节点连通性。
+- **数据**。共享主题集中存储。系统、用户各自持有兼容版本，依赖升级不自动提高 `stateVersion`。
+- **检查**。原检查固定要求 Niri，即使有意切换也会失败。现在验证默认会话存在、系统和用户的依赖匹配、两种入口生成的 Niri 内容一致。关闭用户 Niri 后省去 KDL 检查。代价是误选另一个有效桌面不会自动报错，审查时需要核对目标会话名。CI 不自动部署。
 
-- **状态**：adopted
-- **背景**：GDM 依赖 GNOME Shell 登录界面，与 Niri + DMS 的视觉/主题不统一；
-  DMS 上游提供 dux-greeter（Nix 模块名 `programs.dms-greeter`），基于 greetd，
-  以 Niri 作为 greeter compositor，并可从用户 DMS 配置同步主题/壁纸。
-- **决策**：
-  - 默认显示管理器由 GDM 切换为 DMS Greeter（`modules.desktop.dms-greeter.enable`）；
-    `greetd` 启动 `dms-greeter`，compositor 为 `niri`；
-  - `programs.dms-greeter.configHome = "/home/drinkto"` 在 greetd preStart 同步
-    DMS 主题、壁纸和会话配置到 `/var/lib/dms-greeter`；
-  - DMS Greeter 与 GDM/SDDM 互斥；需要 GDM 时关闭 dms-greeter 并直接启用 NixOS
-    官方 `services.displayManager.gdm.enable`；
-  - 不再保留自定义 `modules.desktop.gdm` 模块，GNOME/KDE/Hyprland 仍通过 enable
-    开关可选。
-- **代价**：`dank-greeter` 需要与 DMS 版本配套并固定 rev（WA-007）；
-  登录界面依赖 Niri 作为 greeter compositor。
-- **复查触发**：DMS Greeter 登录失败或与 DMS 主题同步不兼容；上游提供稳定
-  release 可跟随、或改用其他 greetd greeter 时。
+### D-006 至 D-009 保留简单的组装方式
 
-## D-008：编码 agent 包使用 llm-agents.nix
+- **扩展**。当前用显式输出。第二台机器先写出真实差异，重复稳定后再提取公共函数。跨平台时再按系统生成工具和检查。
+- **登录管理**。DMS Greeter 的合成器用 Niri，可以启动其他用户桌面。它与 GDM、SDDM 互斥，版本配套和主题同步见[兼容记录](WORKAROUNDS.md)及[桌面手册](desktops/README.md)。
+- **编码工具**。使用官方 Home Manager 模块，包由 `llm-agents` 提供，可独立更新。代价是额外包集和缓存信任。若上游维护或缓存发生变化，复查是否回到 nixpkgs。
+- **检查入口**。[flake.nix](../flake.nix) 负责组装，[checks.nix](../checks.nix) 负责检查。检查目前针对 e490。新增设备后按用途新增验证，不要求所有主机都有图形会话。
 
-- **状态**：adopted
-- **背景**：Codex、Claude Code、OpenCode 更新频率高于 nixpkgs 合并速度；继续用
-  nixpkgs 包会长期滞后。
-- **决策**：
-  - 新增 flake input `llm-agents`（`github:numtide/llm-agents.nix`，上游每日更新）；
-  - `modules/home/agents/{codex,claude-code,opencode}.nix` 用 `programs.*.package`
-    覆盖为 `inputs.llm-agents.packages.${system}.*`，官方 Home Manager 模块其余选项不变；
-  - Numtide 二进制缓存通过 `nixConfig` 和系统 `nix.settings` 同时配置；
-  - agent 版本单独用 `nix flake update llm-agents` 更新，与 nixpkgs 更新分离。
-- **代价**：flake 多一个 input 及一套 nixpkgs 求值；依赖第三方二进制缓存（公钥已在
-  `settings/default.nix`/`flake.nix` 中固定）。更新前仍按 `doc/WORKAROUNDS.md`
-  复查兼容性。
-- **复查触发**：nixpkgs 能稳定跟上版本、llm-agents 停止维护或缓存不可用、或需要
-  完全自建时。
+## 本地模板对照
 
-## D-009 显式声明输出，独立维护检查
+下表第二列的路径均相对于对应的 `~/Templates/模板名/` 目录。对照范围为 flake、代表性模块、检查和仓库协作说明，未执行模板的安装器或部署命令。16 个目录中有两对相同提交且 Nix 源文件一致，另有一个空目录，共 13 份不同配置。
 
-主机目录扫描会把普通文件误当作主机，旧的独立用户构造函数也没有使用主机参数。现在 [flake.nix](../flake.nix) 明确列出两个输出，共享模块参数。[checks.nix](../checks.nix) 集中验证 e490 默认值及两种用户入口的身份。新增主机需要手动注册，扩展时按[计划](GUIDE.md)验证新旧输出。
+| 本地模板与版本 | 可复查的入口 | 取舍 |
+| --- | --- | --- |
+| [Foundry](https://github.com/Misterio77/nix-config/tree/199ee1efc019c3d615153de495868d34466289ba) 与 `misterio77_nix-config` | `hosts/nixos/maia/default.nix`、`hosts/nixos/common/users/gabriel/default.nix` | 主机按需导入，用户有每台机器的差异。这里只有一个账户，保留具体路径就够了 |
+| [ryan4yin](https://github.com/ryan4yin/nix-config/tree/125673aece230cbaeb400c7271e6481e9e5ad1b5) 与 `nix-config` | `outputs/default.nix`、`AGENTS.md` | 共享模块参数，说明验证层次。多个 nixpkgs 和平台合并留到实际需要时 |
+| [koru-nixos-dotfiles](https://github.com/WallyHao/koru-nixos-dotfiles/tree/b276a4a61197b7831fbbe2e44af418a3b19ae768) | `home/default.nix`、`home/modules-enables.nix`、`flake.nix` | 双入口复用同一组用户配置。目录扫描和依赖表需额外同步，桌面互斥也不适合全部开启测试 |
+| `Nix-Dotfiles` · 9c675a7 | `flake.nix`、`nixos/configuration.nix` | 直接连接系统与用户，适合第一课。日常调整不应要求阅读引导主题构建代码 |
+| `dotfiles` · 33dd45bd | `flake.nix` 中的 `buildModuleList` | 工具和平台可分开组织。当前模块清单足够短，继续显式导入 |
+| `flakes` · baa43f08 | `flake.nix` 的 `nixosConfigurations` | 主机名对应真实目录。远程集群配置需独立的部署需求 |
+| `flamework` · 994a9a4 | `lib.nix` 的 `imports` | 目录入口统一是好习惯。下划线、可见性与扫描规则增加初学者要记的约定 |
+| `hchogan_nix-config` · 27435f4d | `flake/schema/`、`CLAUDE.md` | 借用单行引用让工具共享指引。主机、用户和部署关系暂可直接写在入口 |
+| `hydenix` · 本地无 Git 版本 | `configuration.nix` | 硬件选择应醒目。桌面框架的全局包集覆盖会增加排查版本来源的成本 |
+| `nixos-config` · 47d0d94 | `flake.nix` 的 `systemContext` 与 `profiles/` | 分离主机和公共数据。按目录生成配置及多版本包集会延长查找路径 |
+| `nixy` · 84e5cb17 | `modules/theme/default.nix`、`flake.nix` | 集中主题数据。现有消费者只需少量颜色，暂不需要色彩转换和自动导入 |
+| `serenitea-pot` · 1d4197d2 | `tests/default.nix`、`modules/AGENTS.md` | 区分快速检查与实际运行验证。保留必要的教程和决策依据，指引避免重复模块细节 |
+| `zaneyos` · 5057d73 | `flake.nix` 的 `mkNixosConfig` | 显卡差异值得隔离。当前只需 E490 的 graphics.nix，按 GPU 列出多份输出会混淆主机名 |
+
+`my-flakes` 为空，无法据此评价设计。早先单独参考的 [Nyx](https://github.com/notashelf/nyx/blob/d407b4d6e5ab7f60350af61a3d73a62a5e9ac660/parts/default.nix) 提供了拆分检查的思路，未计入本地目录。

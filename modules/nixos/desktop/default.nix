@@ -4,6 +4,8 @@
     ./audio.nix
     ./fonts.nix
     ./libinput.nix
+    ./niri.nix
+    ./dms-greeter.nix
   ];
 
   services.xserver.enable = true;

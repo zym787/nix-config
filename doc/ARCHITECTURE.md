@@ -9,13 +9,16 @@
 ```text
 flake.nix
 ├─ nixosConfigurations.e490 → hosts/e490/default.nix
-│  ├─ hardware-configuration.nix、graphics.nix、printing.nix
-│  ├─ modules/nixos/default.nix → 系统基础和可选功能
-│  ├─ modules/nixos/desktop/default.nix → 桌面公共配置
-│  └─ home-manager.users.drinkto → hosts/e490/drinkto.nix → users/drinkto/default.nix
-│                                  ├─ modules/home/default.nix → 用户模块
-│                                  └─ inputs.dms.homeModules.dank-material-shell
-├─ homeConfigurations.e490 → hosts/e490/drinkto.nix → users/drinkto/default.nix
+│  ├─ 同目录硬件、图形和打印配置
+│  ├─ modules/nixos                 系统基础和可选功能声明
+│  ├─ modules/nixos/desktop         图形环境与桌面模块定义
+│  └─ home-manager.users.drinkto ─┐
+├─ homeConfigurations.e490 ──────┴→ hosts/e490/drinkto.nix
+│                                   └─ users/drinkto/default.nix
+│                                      ├─ packages.nix
+│                                      ├─ modules/home/base 下的外观与 shell
+│                                      ├─ modules/home 下的可选功能清单
+│                                      └─ DMS 的 Home Manager 模块
 └─ checks.x86_64-linux → checks.nix
 ```
 
@@ -27,24 +30,21 @@ flake.nix
 | --- | --- | --- |
 | 机器名、账户、信任权限、硬件 | [hosts/e490](../hosts/e490/default.nix) | 同目录硬件文件 |
 | 系统服务、游戏、输入法 | 主机的 `modules` 或官方选项 | [系统模块清单](../modules/nixos/default.nix)，Steam 在 `gaming.nix` |
-| 屏幕缩放、构建别名 | [主机上的用户差异](../hosts/e490/drinkto.nix) | 个人软件见 [packages.nix](../users/drinkto/packages.nix) |
-| 终端、编码工具、个人设置 | [users/drinkto](../users/drinkto/default.nix) | [用户模块清单](../modules/home/default.nix) 的 apps、agents、base |
+| 屏幕缩放、构建别名 | [主机上的用户差异](../hosts/e490/drinkto.nix) | [Niri 输出与键位](../modules/home/desktop/niri.nix) |
+| 终端、编码工具、个人设置 | [users/drinkto](../users/drinkto/default.nix) | [用户模块清单](../modules/home/default.nix)、[个人软件清单](../users/drinkto/packages.nix) |
 | Niri 会话和快捷键 | 系统 `modules.desktop.niri.enable` 和用户 `modules.home.desktop.niri.enable` | [系统会话](../modules/nixos/desktop/niri.nix)、[用户 KDL](../modules/home/desktop/niri.nix) |
 | 代理后端 | 主机的 `modules.network.proxy.backend` | [代理手册](PROXY.md)，用户侧 Clash 开关只管理更新策略 |
 | 字体、颜色、光标 | [theme.nix](../settings/theme.nix) | 共用主题只写一次 |
 | 包例外和系统缓存 | [settings](../settings/default.nix) | flake 命令另有顶层 `nixConfig`，改镜像时核对两处 |
 
-## 第一次改配置
+## 是否需要新模块
 
-以 Ghostty 为例。只想启用或关闭时，改用户入口的 `programs.ghostty.enable`。要改终端行为时，打开 [ghostty.nix](../modules/home/apps/ghostty.nix)。它用 `lib.mkIf` 让配置跟随官方开关。下面的搜索能找到开关、导入和实现。
+1. **只装包**。个人应用放在 `users/drinkto/packages.nix`，系统基础工具放在 `modules/nixos/base/packages.nix`。包名不等于程序配置，先检查现有模块是否已经安装它。
+2. **官方选项能表达**。在使用它的入口直接赋值，如 `programs.localsend.enable`。配置较长时再拆文件，用显式导入或官方选项控制，如 [GNOME 扩展](../modules/home/desktop/gnome.nix)。
+3. **有需要共同维护的行为**。Steam 需要 GameMode、gamescope 和 MangoHud，代理后端有互斥条件。这类功能才值得用 `lib.mkEnableOption`、`lib.mkIf` 和断言。系统选项用 `modules.<领域>`，用户选项用 `modules.home.<领域>`。
+4. **只在某台机器不同**。例如 Niri 的 `outputConfig` 只接收输出段的 KDL，其他键位仍共用。主机不设置它时采用 Niri 自动检测。两种用户入口都经过同一文件，可避免独立构建丢失缩放。
 
-```bash
-rg -n 'programs\.ghostty|ghostty\.nix' users modules/home
-```
-
-新增功能先查 [NixOS](https://search.nixos.org/options) 或 [Home Manager](https://nix-community.github.io/home-manager/options.xhtml) 的官方选项。单一软件直接使用官方开关。组合多个服务、处理互斥关系或缺少官方模块时，才考虑 `lib.mkEnableOption` 和 `lib.mkIf`。系统选项放在 `modules.<领域>`，用户选项放在 `modules.home.<领域>`。
-
-可选模块加入对应清单的 `imports`。用户入口直接选用共享 shell 和外观，个人软件单独列出。新增文件按路径暂存。密钥、订阅和登录态留在运行环境。
+新建共享文件时检查对应 `imports`。基础和可选功能清单分别由入口选择。将密钥、订阅和登录态留在运行环境。官方选项可查 [NixOS](https://search.nixos.org/options) 和 [Home Manager](https://nix-community.github.io/home-manager/options.xhtml)，最终以锁定版本的求值为准。
 
 ## 修改后如何判断结果
 

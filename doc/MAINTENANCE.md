@@ -130,7 +130,7 @@ nix store diff-closures /run/current-system ./result
 | `path ... does not exist` | 旧文件已删但仍 import | 全局搜 import，按依赖顺序删 |
 | 新文件不生效 | flake 只认 git 跟踪文件 | `git add -- 实际/文件路径` 后再 build |
 | `The option ... does not exist` | 系统级/用户级层级错 | 查 search.nixos.org / HM options |
-| `Refusing to evaluate package ... insecure` | 包被标记不安全 | 加 `permittedInsecurePackages` 并注释；卸载后删除 |
+| `Refusing to evaluate package ... insecure` | 包被标记不安全 | 优先升级或替换。确需放行时限定版本并登记移除条件 |
 | `nix flake check` 里 formatter 报错 | `formatter` 不是按 system 索引 | 用 `formatter.${system} = ...` |
 | `unknown flake output 'nixConfig'` | `nixConfig` 写进 outputs | 放到顶层 |
 
@@ -388,14 +388,7 @@ systemd.services.clash-verge.serviceConfig = {
 
 #### 版本提示
 
-- NixOS 包版本由 nixpkgs 决定；GUI 提示的 v2.5.8 不代表 NixOS 仓库已更新。
-- 不要用 GUI 自更新覆盖 Nix store；更新走：
-
-```bash
-nix flake update nixpkgs
-sudo nixos-rebuild switch --flake .#e490
-```
-
+- Clash Verge 由 nixpkgs 提供。按[升级手册](UPGRADE.md)更新 nixpkgs，应用内自更新无法覆盖 Nix store 中的包。
 - 自动检查更新已通过 Home Manager activation 尽力关闭；GUI 里再次打开则以 GUI 为准。
 
 #### Wayland 下标题栏按钮失效
@@ -794,11 +787,7 @@ Starship：
 
 - `modules/home/base/shell.nix` 配置了目录、git、Nix shell、命令耗时和右侧时间。
 - zsh + oh-my-zsh 负责插件，starship 负责提示符。
-- 改完执行：
-  ```bash
-  home-manager switch --flake ~/Documents/nixos#e490
-  # 或 sudo nixos-rebuild switch --flake ~/Documents/nixos#e490
-  ```
+- 先按[升级手册](UPGRADE.md#只改配置时)验证用户环境，经用户确认后再应用。
 - 检查：
   ```bash
   starship --version
@@ -842,6 +831,7 @@ journalctl -b -u greetd --no-pager
 ```bash
 nix flake check --show-trace
 nixos-rebuild build --flake .#e490
+# 构建通过并经用户确认后再执行
 sudo nixos-rebuild switch --flake .#e490
 # 注销后在 DMS Greeter 会话菜单选择
 niri validate -c ~/.config/niri/config.kdl
