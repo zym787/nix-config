@@ -11,7 +11,8 @@
 - [ ] **SSH 决策**：`hosts/e490/default.nix` 保留了 SSH 公钥，但
   `services.openssh.enable` 未启用；决定删除公钥还是启用加固后的 sshd。
 - [ ] **Flatpak activation**：`modules/home/system/flatpak.nix` 仍在 activation 中
-  联网安装/修正 remote，错误被吞掉；后续可改为更明确的初始化脚本或专门模块。
+  联网安装/修正 remote，错误被吞掉；用户层切换可能显示成功但应用未安装。
+  后续可改为显式初始化命令，或至少报告失败并保留重试入口。
 - [ ] **Btrfs 维护**：尚未启用定期 scrub / 快照；如需保护 `/home`，评估
   `services.btrfs.autoScrub` 与 snapper。
 - [ ] **笔记本电源与休眠**：电池充电阈值、`boot.resumeDevice`/休眠尚未声明；
@@ -22,6 +23,13 @@
   emoji 前，必要时按实际字体渲染结果调整。
 
 ## 工程与长期维护
+
+- [ ] **独立 Home Manager 输出映射**：`flake.nix` 的 `mkHome` 忽略 host 参数，
+  `homeConfigurations.e490` 固定载入 `users/drinkto`。增加第二台主机或独立用户时，
+  先建立明确的 host/user 映射并为每个输出增加 eval 检查。
+- [ ] **文档入口收敛**：`README.md` 与 `doc/MAINTENANCE.md` 都包含操作命令，
+  后续功能变更需同步核对；若再出现漂移，将 README 缩为导航并以 `doc/UPGRADE.md`
+  作为升级流程的唯一详述。
 
 - [ ] **pre-commit 自动 `git add`**：`.githooks/pre-commit` 格式化后会重新暂存整个
   文件；部分暂存时可能带入未预期改动，后续可改为检查模式或 git-hooks。

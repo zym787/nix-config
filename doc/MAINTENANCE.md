@@ -30,7 +30,7 @@ settings/                  substituters、permittedInsecurePackages、theme 数�
 hosts/e490/                主机入口、硬件、GPU、打印、hostName、系统功能开关
 users/drinkto/             用户身份、stateVersion、用户层开关
 modules/nixos/             系统级模块：base / desktop / gaming / network / input / system
-modules/home/              用户级模块：base / apps / desktop / input / system
+modules/home/              用户级模块：base / agents / apps / desktop / input / system
 doc/                       架构、升级、代理、workaround、桌面文档、历史记录
 doc/desktops/              KDE/GNOME/Niri/Hyprland/Steam 分桌面文档
 ```
@@ -43,7 +43,7 @@ doc/desktops/              KDE/GNOME/Niri/Hyprland/Steam 分桌面文档
 | 用户级程序配置 | `modules/home/`（基础在 base，可选软件在 apps/desktop） |
 | 全局变量 / 主题 | `settings/default.nix`、`settings/theme.nix` |
 | 软件包 | 对应模块自己管理；基础包在 `modules/home/base/packages.nix` 或 `modules/nixos/base/packages.nix` |
-| 新主机 | 复制 `hosts/e490/`，改 `variables.nix`，在 flake 自动发现 |
+| 新主机 | 参照 `hosts/e490/` 建新目录，重新生成硬件配置并核对主机专属设置；flake 自动发现 |
 | 新用户 | 复制 `users/drinkto/`，改 username，在主机入口挂载 |
 
 ---
@@ -53,23 +53,26 @@ doc/desktops/              KDE/GNOME/Niri/Hyprland/Steam 分桌面文档
 ```bash
 cd ~/Documents/nixos
 
-# 1. 先确认现状
-git status
+# 1. 先确认现状并阅读 AGENTS.md / doc/ARCHITECTURE.md / doc/UPGRADE.md
+git status --short --branch
 nix flake check --no-build --show-trace
-sudo nixos-rebuild build --flake .#e490
+nixos-rebuild build --flake .#e490
 
 # 2. 新建分支，改配置
 git switch -c feat/<topic>
 
-# 3. 格式化 + 构建
+# 3. 格式化 + 完整验证；新增文件先按实际路径暂存，供 flake 读取
 nix fmt .
-nix flake check --no-build --show-trace
-sudo nixos-rebuild build --flake .#e490
+nix flake check --show-trace
+nixos-rebuild build --flake .#e490
 
-# 4. 提交（flake 只看到 git 已跟踪文件，必须先 add）
-git add -A
+# 4. 只暂存本次负责的文件，并核对暂存区
+git diff --cached
 git commit -m "feat(scope): subject"
 ```
+
+上面两处暂存步骤用 `git add -- 实际/文件路径` 执行；不要把尖括号占位符
+原样复制到 shell，也不要用 `git add -A` 收入其他 agent 的改动。
 
 切换：
 
@@ -184,12 +187,8 @@ CI 的目的不是“证明能在你的设备上启动”，而是：
 
 ### 4.1 更新
 
-```bash
-nix flake update nixpkgs
-sudo nixos-rebuild build --flake .#e490
-sudo nixos-rebuild switch --flake .#e490
-git add flake.lock && git commit -m "chore: flake update"
-```
+按 `doc/UPGRADE.md` 一次更新一个 input，完成 flake check 和 build 后，
+由用户确认再 switch；`flake.lock` 不手动编辑。
 
 - 不要用 Clash Verge GUI 的自更新；NixOS 包是只读的，更新走 nixpkgs。
 - 更新后先 `build`，确认包/服务没有 breaking change，再 `switch`。
@@ -231,7 +230,7 @@ nix store diff-closures /run/current-system ./result
 | `does not provide attribute 'nixosConfigurations.xxx'` | attr 名写错 | `nix flake show`，当前只有 `e490` |
 | `undefined variable 'settings'` | 拆模块早于 flake 传参 | 先改 flake `specialArgs`，再拆模块 |
 | `path ... does not exist` | 旧文件已删但仍 import | 全局搜 import，按依赖顺序删 |
-| 新文件不生效 | flake 只认 git 跟踪文件 | `git add -A` 后再 build |
+| 新文件不生效 | flake 只认 git 跟踪文件 | `git add -- 实际/文件路径` 后再 build |
 | `The option ... does not exist` | 系统级/用户级层级错 | 查 search.nixos.org / HM options |
 | `Refusing to evaluate package ... insecure` | 包被标记不安全 | 加 `permittedInsecurePackages` 并注释；卸载后删除 |
 | `nix flake check` 里 formatter 报错 | `formatter` 不是按 system 索引 | 用 `formatter.${system} = ...` |

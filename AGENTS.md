@@ -1,7 +1,11 @@
 # Agent 指引
 
 > 修改配置前先读本文件、`doc/ARCHITECTURE.md` 和 `doc/UPGRADE.md`。
-> 当前分支：`main`（模块化重构已合并；后续实验请新建分支）。
+> 基线分支：`main`（模块化重构已合并；后续实验请新建分支）。
+
+本文件规定 agent 的工作边界；目录与 option 对照见 `doc/ARCHITECTURE.md`，
+升级操作见 `doc/UPGRADE.md`。开始前先查看 `git status --short --branch`，
+保留已有工作区改动；需要试验配置时从 `main` 建新分支。
 
 ## 当前状态
 
@@ -68,6 +72,19 @@ doc/                 架构、升级、workaround、桌面/代理文档
   - `doc/ARCHITECTURE.md` / `doc/UPGRADE.md` / `doc/WORKAROUNDS.md`（如适用）；
   - 必要时 `flake.nix` 的 eval checks。
 - 当前配置以本文件、`doc/ARCHITECTURE.md` 和实际模块为准；历史审计已删除，后续计划见 `doc/BACKLOG.md`。
+
+## 多 agent 协作与交接
+
+- 先按文件划分任务和写入范围。同一文件由一位 agent 负责编辑；其他 agent 可只读审查，
+  将发现和建议交给负责者，避免覆盖彼此的工作。
+- 开工时记录目标、分支、已有改动及将修改的文件；交接时说明已改文件、尚未解决的事项、
+  验证命令与结果。不要把“已评估”写成“已构建”，也不要把构建成功写成已切换。
+- 新模块同时核对 `modules/nixos/default.nix` 或 `modules/home/default.nix` 的 import、
+  主机或用户入口开关、文档与必要的 eval check。新增文件先暂存再运行 flake 命令。
+- 共享工作区只提交自己负责的文件；暂存前查看 `git diff`，提交前查看
+  `git diff --cached`。不要用 `git add -A` 把其他 agent 的工作收入提交。
+- 架构建议先写明现状证据、影响和触发改动的条件。除非任务要求实施，
+  不把审查发现与文档整理混进同一次配置变更。
 
 ## 常见错误
 

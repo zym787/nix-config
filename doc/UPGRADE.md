@@ -3,6 +3,10 @@
 本文件说明如何安全更新 NixOS、Home Manager 和自定义 input。原则是：
 **先在分支上验证，再构建，再由用户确认 switch；失败可回滚。**
 
+本页是升级命令的入口；日常故障排查见 `doc/MAINTENANCE.md`。
+多 agent 同时工作时，更新 `flake.lock` 的任务由一位负责人独占，
+其他 agent 可审查升级说明和构建结果，避免并发更新同一个 lock 文件。
+
 ## 1. 升级前
 
 1. 确认工作区干净，记录当前代际：
@@ -11,6 +15,7 @@
    nix flake metadata
    nixos-rebuild list-generations | head
    ```
+   若工作区已有他人改动，先确认文件归属并保留，不清理或覆盖。
 2. 查看 `doc/WORKAROUNDS.md` 中当前 workaround 是否满足移除条件。
 3. 阅读 NixOS / Home Manager / Niri / DMS 的升级说明（至少检查 breaking changes）。
 4. 先跑基线：

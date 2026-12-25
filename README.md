@@ -6,7 +6,22 @@
 [![platform](https://img.shields.io/badge/platform-x86__64--linux-blue)](#支持平台)
 [![built with Nix](https://img.shields.io/static/v1?logo=nixos&logoColor=white&label=&message=Built%20with%20Nix&color=41439a)](https://builtwithnix.org)
 
-基于 Flake + Home Manager 的多设备多用户 NixOS 配置。
+基于 Flake + Home Manager 的 NixOS 配置。当前实际部署一台 `e490` 和一个
+`drinkto` 用户；其他设备与用户仍在计划中。
+
+## 从这里开始
+
+| 任务 | 入口 |
+| :--- | :--- |
+| 理解目录、模块与开关 | [架构说明](doc/ARCHITECTURE.md) |
+| 修改配置或与 agent 协作 | [Agent 指引](AGENTS.md) |
+| 更新 input、构建、切换与回滚 | [升级手册](doc/UPGRADE.md) |
+| 排查桌面、代理与日常维护 | [维护手册](doc/MAINTENANCE.md)、[桌面总览](doc/desktops/README.md)、[代理说明](doc/PROXY.md) |
+| 查看已知限制与后续改进 | [待办](doc/BACKLOG.md)、[临时方案](doc/WORKAROUNDS.md) |
+
+修改配置前先看 `git status --short --branch`，阅读 `AGENTS.md` 和架构说明；
+新增文件需先 `git add <文件>`，再执行 `nix flake check --show-trace` 与
+`nixos-rebuild build --flake .#e490`。切换系统需由用户确认。
 
 ## 项目状态
 
@@ -35,7 +50,8 @@
 | 未配置 | `a200i-dk` | SBC（sbc-home） | 推理服务器（计划） |
 | 未配置 | `bikini` | 桌面 PC（pc-main） | 桌面机（计划） |
 
-> 新增设备时按 `doc/ARCHITECTURE.md` 的“多设备扩展方式”操作：复制 `hosts/e490/`。
+> 新增设备时按 `doc/ARCHITECTURE.md` 的“多设备扩展方式”操作，
+> 重新生成硬件配置并核对主机专属设置。
 
 ## 用户
 
@@ -354,7 +370,7 @@ E490 上 **不启用 thermald**：该机的 `thinkpad_acpi dytc_lapmode` 会让 
 
 ```bash
 # 首次构建/调试配置（仅构建，不切换）
-sudo nixos-rebuild build --flake .#e490
+nixos-rebuild build --flake .#e490
 
 # 切换
 sudo nixos-rebuild switch --flake .#e490
@@ -365,7 +381,7 @@ sudo nixos-rebuild switch --flake .#e490
 ### 构建与切换
 
 ```bash
-sudo nixos-rebuild build --flake .#e490       # 只构建，验证配置
+nixos-rebuild build --flake .#e490            # 只构建，验证配置
 sudo nixos-rebuild switch --flake .#e490      # 构建并切换
 sudo nixos-rebuild switch --rollback          # 回滚到上一个代际
 ```
@@ -373,9 +389,10 @@ sudo nixos-rebuild switch --rollback          # 回滚到上一个代际
 ### 更新
 
 ```bash
-sudo nix flake update                 # 更新所有输入
-sudo nix flake update nixpkgs         # 只更新 nixpkgs
-sudo nixos-rebuild switch --flake .#e490
+nix flake update nixpkgs              # 一次只更新一个 input
+nix flake check --show-trace
+nixos-rebuild build --flake .#e490
+# 构建通过后，由用户确认，再执行 switch
 ```
 
 ### 查看代际
@@ -419,7 +436,7 @@ pre-commit 会：
 且属于本机切换前的验证。提交前需要完整验证时手动执行：
 
 ```bash
-sudo nixos-rebuild build --flake .#e490
+nixos-rebuild build --flake .#e490
 ```
 
 CI（GitHub Actions）只做通用的 flake 评估 + 格式检查：

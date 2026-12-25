@@ -62,6 +62,10 @@
 
 ## 3. 分层职责
 
+定位一次改动时，从开关入口开始：系统功能看 `hosts/e490/default.nix`，
+用户功能看 `users/drinkto/default.nix`；再沿对应的 `modules/*/default.nix`
+显式 import 找到实现。`flake.nix` 负责组合和检查，不在这里写具体服务配置。
+
 | 层 | 位置 | 放什么 | 不放什么 |
 | :--- | :--- | :--- | :--- |
 | 入口 | `flake.nix` | inputs、`mkHost`/`mkHome`、checks、devShell、formatter | 具体 `services.*` 或大量包列表 |
@@ -190,12 +194,18 @@ modules.network.proxy = {
 
 ## 7. 多设备扩展方式
 
-- 新增主机：复制 `hosts/e490/`，改 `variables.nix`、硬件和功能开关；
+- 新增主机：以 `hosts/e490/` 为参照建立新目录，重新生成硬件配置，
+  核对 `variables.nix`、硬件和功能开关；不要复制 E490 的磁盘 UUID、GPU 或打印机设置；
 - 新增共享功能：在 `modules/nixos/{domain}` 或 `modules/home/{domain}` 中添加模块，
   在对应 `default.nix` 显式 import；
 - 新增用户：在 `users/` 下新增身份与用户层开关模块，在 host 挂载；
 - 当前单机不引入 flake-parts/haumea/Colmena；出现第二台主机、多系统或 output 膨胀时
   再评估，决策见 `doc/DECISIONS.md`。
+
+当前 `flake.nix` 自动发现 `hosts/` 并生成 NixOS 输出，但独立
+`homeConfigurations.e490` 使用固定的 `users/drinkto`，`mkHome` 的 host 参数尚未参与选择。
+新增第二台主机或独立 Home Manager 用户时，须同步建立明确的 host/user 映射，
+并扩展 eval checks；详见 `doc/BACKLOG.md`。
 
 ## 8. 检查与文档
 
