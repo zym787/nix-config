@@ -15,7 +15,7 @@
 | 第一次读 Nix | [查一个值，读懂模块，再完成一次小改动](doc/GUIDE.md) |
 | 已有明确的修改目标 | [按任务找入口](doc/ARCHITECTURE.md#按任务找入口) → [验证与回滚](doc/UPGRADE.md) |
 | 交给编码工具协助 | [协作约定](AGENTS.md) → [四个可复制的提示词](doc/GUIDE.md#给-agent-的任务示例) |
-| 了解为何这样拆分 | [模板对照与取舍](doc/DECISIONS.md) → [扩展计划](doc/GUIDE.md#扩展计划) |
+| 了解为何这样拆分 | [架构取舍与依据](doc/DECISIONS.md) → [扩展计划](doc/GUIDE.md#扩展计划) |
 | 处理运行问题 | [维护手册](doc/MAINTENANCE.md)、[桌面](doc/desktops/README.md)、[代理](doc/PROXY.md) |
 | 查已知限制 | [待办](doc/BACKLOG.md)、[兼容措施与移除条件](doc/WORKAROUNDS.md) |
 
@@ -379,7 +379,7 @@ ls ~/.config/autostart/ | grep -i 软件名
 
 ## 设计与参考
 
-[决策记录](doc/DECISIONS.md) 对比本地模板，解释每项选择的代价和复查条件。
+[决策记录](doc/DECISIONS.md) 说明当前结构的取舍、代价和复查条件。
 
 - NixOS 选项搜索：https://search.nixos.org/options
 - Home Manager 选项：https://nix-community.github.io/home-manager/options.xhtml

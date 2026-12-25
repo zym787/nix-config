@@ -101,4 +101,4 @@ Codex 和 OpenCode 使用仓库根目录的 [AGENTS.md](../AGENTS.md)，Claude C
 4. 在 flake 显式注册主机。需要独立用户输出时，复用同一个用户模块路径，可用 `用户名@主机名` 区分新增组合。已有 `homeConfigurations.e490` 继续有效。
 5. 保留 [e490 检查](../checks.nix)，给新机写符合其用途的验证条件。复查 [CI](../.github/workflows/flake_evaltests.yml) 和 [Justfile](../Justfile) 中指定的目标。
 
-设计依据与本地模板对照见[决策记录](DECISIONS.md)。尚未实施的事项见[待办](BACKLOG.md)。
+设计依据与架构取舍见[决策记录](DECISIONS.md)。尚未实施的事项见[待办](BACKLOG.md)。
