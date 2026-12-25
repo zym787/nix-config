@@ -96,8 +96,7 @@ nixos-rebuild build --flake .#e490
 ## 桌面会话
 
 默认登录 **Niri + DMS**；DMS Greeter 中另保留 **Steam** 游戏会话。
-GNOME、KDE、Hyprland 默认关闭，通过 `modules.desktop.*.enable` /
-`modules.home.desktop.*.enable` 启用后 rebuild。  
+GNOME、KDE、Hyprland 默认关闭，官方选项见[桌面配置总览](doc/desktops/README.md)。
 Niri 配置在 `modules/home/desktop/niri.nix`，DMS 通过 flake 的 `dms` input 与
 Home Manager 管理。登录界面由 flake 的 `dank-greeter` input 提供，模块在
 `modules/nixos/desktop/dms-greeter.nix`，从当前用户目录同步 DMS 主题和壁纸。

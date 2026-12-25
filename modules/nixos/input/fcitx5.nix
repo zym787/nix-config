@@ -29,7 +29,6 @@ in {
         # Qt / GTK 输入法模块
         qt6Packages.fcitx5-qt
         fcitx5-gtk
-        # fcitx5-mozc # 日语输入法，需要时取消注释
       ];
     };
   };

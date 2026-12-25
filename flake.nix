@@ -82,7 +82,7 @@
       inherit (nixpkgs) lib;
       src = nixpkgs.lib.cleanSource ./.;
       e490 = e490.config;
-      standalone = standaloneHome.config.home;
+      standalone = standaloneHome.config;
     };
 
     # flake 的 formatter 必须是“按 system 索引”的 attrset，

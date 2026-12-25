@@ -34,7 +34,4 @@
       "zh_CN/GB2312"
     ];
   };
-
-  # 保留 X11/XWayland 兼容；Niri 使用 xwayland-satellite，DMS Greeter 走 Wayland。
-  services.xserver.enable = true;
 }

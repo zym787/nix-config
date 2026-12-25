@@ -9,22 +9,21 @@ Manager 外观/扩展配置都作为可选模块保留，需要时手动启用�
 - 桌面：Niri + DMS（默认）
 - 显示管理器：DMS Greeter（greetd + dux-greeter）
 - 默认会话：Niri（`services.displayManager.defaultSession = "niri"`）
-- GNOME 系统模块默认关闭（`modules.desktop.gnome.enable`，默认 `false`）；
-- GNOME 用户扩展模块默认关闭（`modules.home.desktop.gnome.enable`，默认 `false`）；
+- GNOME 系统模块默认关闭（`services.desktopManager.gnome.enable`，默认 `false`）；
+- GNOME 用户扩展模块默认关闭（`programs.gnome-shell.enable`，默认 `false`）；
 - GTK/光标外观由 `modules/home/base/appearance.nix` 和 `settings/theme.nix` 提供，
   Niri 和 GNOME 都可使用。
 
 ## 启用 GNOME
 
-> 不建议同时把 GNOME 和 Niri 都作为默认桌面。两者会争抢 portal/SSH askpass
-> 和 gnome-keyring 配置；切换时只保留一个桌面会话，并关闭 Niri/DMS 开关。
+> 系统模块禁止同时启用 GNOME 和 Niri 会话。关闭 Niri 会话后仍可保留 DMS Greeter。
 
 编辑 `hosts/e490/default.nix`：
 
 1. 关闭 Niri 并启用 GNOME：
    ```nix
    modules.desktop.niri.enable = false;
-   modules.desktop.gnome.enable = true;
+   services.desktopManager.gnome.enable = true;
    ```
 2. 把默认会话改为：
    ```nix
@@ -47,12 +46,13 @@ Manager 外观/扩展配置都作为可选模块保留，需要时手动启用�
    ```
 2. 启用 GNOME 扩展模块：
    ```nix
-   modules.home.desktop.gnome.enable = true;
+   programs.gnome-shell.enable = true;
    ```
 3. 构建并切换：
    ```bash
    nix flake check --show-trace
    nixos-rebuild build --flake .#e490
+   # 仅在构建成功且用户确认后执行切换
    sudo nixos-rebuild switch --flake .#e490
    ```
 4. 注销，在 DMS Greeter 选择 **GNOME**。
@@ -136,7 +136,7 @@ grep -n -i cursor ~/.config/gtk-3.0/settings.ini ~/.config/gtk-4.0/settings.ini
 
 ## GNOME Shell 扩展（可选）
 
-GNOME 扩展只在 `modules.home.desktop.gnome.enable = true` 时生效。
+GNOME 扩展只在 `programs.gnome-shell.enable = true` 时生效。
 实现在 `modules/home/desktop/gnome.nix`，使用 Home Manager 的 `programs.gnome-shell`：
 
 ```nix
@@ -196,10 +196,10 @@ GNOME 顶栏默认不显示系统托盘/后台应用图标。启用 GNOME 时通
 ## 关闭 GNOME / 切回 Niri
 
 1. 注销，DMS Greeter 选择 Steam 或按 `Ctrl+Alt+F2` 进 TTY；
-2. 在 `hosts/e490/default.nix` 关闭 `modules.desktop.gnome.enable`，
+2. 在 `hosts/e490/default.nix` 关闭 `services.desktopManager.gnome.enable`，
    启用 `modules.desktop.niri.enable = true`；
 3. 把 `defaultSession` 改为 `"niri"`；
-4. 在 `users/drinkto/default.nix` 关闭 `modules.home.desktop.gnome.enable`，
+4. 在 `users/drinkto/default.nix` 关闭 `programs.gnome-shell.enable`，
    启用 `modules.home.desktop.niri.enable = true` 并恢复 DMS；
 5. 重新 build/switch。
 

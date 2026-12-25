@@ -1,83 +1,28 @@
-# 桌面配置总览
+# 桌面开关对照
 
-本目录按桌面分别记录 **Niri、GNOME、KDE、Hyprland 和 Steam** 的启用方式、
-配置位置与注意事项。所有桌面切换都通过 NixOS/Home Manager 的 `enable` 开关完成，
-不再使用注释代码块。
+在[主机入口](../../hosts/e490/default.nix)选系统会话，在[用户入口](../../users/drinkto/default.nix)选个人配置。默认是 Niri 和 DMS，另有 Steam 会话。登录界面由 [DMS Greeter](../../modules/nixos/desktop/dms-greeter.nix) 提供，登录界面使用的合成器和登录后的桌面可以不同。
 
-## 当前默认状态
+| 会话 | 主机选项 | 用户选项 | 会话名 |
+| --- | --- | --- | --- |
+| [Niri](niri.md) | `modules.desktop.niri.enable` | `modules.home.desktop.niri.enable` 和 DMS | `niri` |
+| [GNOME](gnome.md) | `services.desktopManager.gnome.enable` | `programs.gnome-shell.enable` 管理扩展 | `gnome` |
+| [Plasma](kde.md) | `services.desktopManager.plasma6.enable` | 用系统设置管理 | `plasma` |
+| [Hyprland](hyprland.md) | `programs.hyprland.enable`、`programs.hyprland.withUWSM` | `modules.home.desktop.hyprland.enable` 和 DMS | `hyprland` 或 `hyprland-uwsm` |
+| [Steam](steam.md) | `modules.gaming.steam.enable` | 沿用 Steam 个人数据 | `steam` |
 
-| 会话 | 默认 | 说明 |
-| :--- | :---: | :--- |
-| **Niri + DMS** | ✅ | 默认桌面，DMS Greeter 登录；Niri 负责窗口管理，DMS 提供 shell |
-| **Steam** | ✅ | gamescope + Steam Big Picture 游戏会话 |
-| GNOME | ⬜ | `modules.desktop.gnome.enable` + `modules.home.desktop.gnome.enable` |
-| KDE Plasma | ⬜ | `modules.desktop.kde.enable` |
-| Hyprland | ⬜ | `modules.desktop.hyprland.enable` + `modules.home.desktop.hyprland.enable` |
+[桌面公共配置](../../modules/nixos/desktop/default.nix) 装入音频、字体、Xorg 输入和浏览器。Niri 的输出及缩放在 [E490 用户配置](../../hosts/e490/drinkto.nix)，键位在 [Niri 模块](../../modules/home/desktop/niri.nix)。DMS 的用户开关为 `programs.dank-material-shell.enable`。
 
-显示管理器：**DMS Greeter**（greetd + dux-greeter，Niri compositor）；默认会话：**Niri**；Steam 作为第二个会话保留。
+## 切换流程
 
-系统开关在 `hosts/e490/default.nix`：
+1. 在现有配置中修改选项，避免对同一属性赋值两次。切换到 GNOME 时关闭系统和用户两处 Niri。使用 Niri 或 Hyprland 快捷键时保留 DMS。
+2. 在主机入口设置 `services.displayManager.defaultSession`，按下列命令核对会话名和构建结果。只在 Niri 用户配置启用时检查生成的 KDL。
+3. 完成构建、经用户确认后，按[升级手册](../UPGRADE.md)应用。注销后选择目标会话。Greeter 会记住上次选择。
 
-```nix
-modules = {
-  desktop = {
-    dms-greeter.enable = true;
-    niri.enable = true;
-    libinput.enable = true;
-  };
-  gaming.steam.enable = true;
-  ...
-};
+```bash
+nix eval --json .#nixosConfigurations.e490.config.services.displayManager.sessionData.sessionNames
+nix flake check --show-trace
+nixos-rebuild build --flake .#e490
 ```
-
-主机入口还配置 DMS Greeter 的主题同步来源：
-
-```nix
-programs.dms-greeter.configHome = "/home/drinkto";
-```
-
-用户配置在 `users/drinkto/default.nix`：
-
-```nix
-modules.home.desktop.niri.enable = true;
-programs.dank-material-shell.enable = true;
-```
-
-## 配置入口
-
-| 配置 | 位置 |
-| :--- | :--- |
-| Niri 系统开关 | `modules/nixos/desktop/niri.nix` |
-| DMS Greeter 开关 | `modules/nixos/desktop/dms-greeter.nix` |
-| DMS Greeter 输入 | `flake.nix` 的 `dank-greeter`（固定 rev，见 `doc/WORKAROUNDS.md` WA-007） |
-| Niri 用户配置/键位 | `modules/home/desktop/niri.nix` |
-| DMS 模块与开关 | `users/drinkto/default.nix`、`flake.nix` 的 `dms` input |
-| 通用 GTK/光标外观 | `modules/home/base/appearance.nix`、`settings/theme.nix` |
-| GNOME 可选开关 | `modules/nixos/desktop/gnome.nix` + `modules/home/desktop/gnome.nix` |
-| KDE 可选开关 | `modules/nixos/desktop/kde.nix` |
-| Hyprland 可选开关 | `modules/nixos/desktop/hyprland.nix` + `modules/home/desktop/hyprland.nix` |
-| Steam 游戏会话 | `modules/nixos/gaming.nix` |
-| Zsh/Starship | `modules/home/base/shell.nix` |
-| Flatpak / AppImage | `modules/nixos/system/{flatpak,appimage}.nix` |
-| Obsidian AppImage | `modules/home/apps/obsidian.nix` |
-
-## 切换桌面通用流程
-
-1. 在 `hosts/e490/default.nix` 只保留目标桌面的系统开关：
-   - Niri：`modules.desktop.niri.enable = true;`
-   - GNOME：`modules.desktop.niri.enable = false; modules.desktop.gnome.enable = true;`
-   - KDE：`modules.desktop.niri.enable = false; modules.desktop.kde.enable = true;`
-   - Hyprland：`modules.desktop.niri.enable = false; modules.desktop.hyprland.enable = true;`
-2. 在 `users/drinkto/default.nix` 设置对应的 `modules.home.desktop.*.enable`，
-   并在需要时启用/关闭 DMS。
-3. 设置 `services.displayManager.defaultSession` 为目标会话名（`niri` / `gnome` / `plasma` / `hyprland`）。
-4. 执行：
-   ```bash
-   nix flake check --show-trace
-   nixos-rebuild build --flake .#e490
-   sudo nixos-rebuild switch --flake .#e490
-   ```
-5. 注销，在 DMS Greeter 登录界面选择目标桌面（greeter 会记住上次选择）。
 
 > **切换显示管理器（GDM ↔ DMS Greeter ↔ SDDM）时**：`nixos-rebuild switch` 不会自动
 > 重启正在运行的 `display-manager.service`，旧会话和新的 greetd 可能争用 VT/DRM，

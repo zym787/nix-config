@@ -22,8 +22,8 @@ in {
 
     assertions = [
       {
-        assertion = !(config.modules.desktop.gnome.enable or false);
-        message = "modules.desktop.niri 和 modules.desktop.gnome 不能同时启用；请只保留一个默认桌面。";
+        assertion = !config.services.desktopManager.gnome.enable;
+        message = "modules.desktop.niri 和 services.desktopManager.gnome 不能同时启用；请只保留一个默认桌面。";
       }
     ];
   };

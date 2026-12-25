@@ -1,4 +1,4 @@
-# Hyprland 可选配置：默认不导入，启用说明见 doc/desktops/hyprland.md。
+# Hyprland 可选配置：默认关闭，启用说明见 doc/desktops/hyprland.md。
 {
   config,
   lib,

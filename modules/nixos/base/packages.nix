@@ -7,7 +7,5 @@
     git
     curl
     bash-completion
-    firefox
-    chromium
   ];
 }

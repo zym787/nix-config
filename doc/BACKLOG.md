@@ -19,7 +19,7 @@
   需要时先验证硬件行为。
 - [ ] **异地备份**：尚无 restic/borg 等异地备份方案。
 - [ ] **Secrets 管理**：尚未接入 agenix/sops-nix；第一个密钥入仓前先确定方案。
-- [ ] **字体回退顺序**：`modules/nixos/base/fonts.nix` 仍把等宽/文本字体放在
+- [ ] **字体回退顺序**：`modules/nixos/desktop/fonts.nix` 仍把等宽/文本字体放在
   emoji 前，必要时按实际字体渲染结果调整。
 
 ## 工程与长期维护

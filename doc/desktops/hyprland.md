@@ -5,45 +5,18 @@ Hyprland 是可选桌面，默认关闭。默认桌面是 Niri + DMS；配置在
 
 ## 启用
 
-### 1. 系统级开关
-
-编辑 `hosts/e490/default.nix`：
+在 [主机入口](../../hosts/e490/default.nix) 增加一个 Hyprland 会话，保留 Niri 作为默认桌面。
 
 ```nix
-modules.desktop.niri.enable = false;      # 如果切到 Hyprland 为默认桌面
-modules.desktop.hyprland.enable = true;
+programs.hyprland = {
+  enable = true;
+  withUWSM = true;
+};
 ```
 
-实现位于 `modules/nixos/desktop/hyprland.nix`。
+在 [用户入口](../../users/drinkto/default.nix) 启用 `modules.home.desktop.hyprland.enable = true;`，保留 DMS。按[切换流程](README.md)验证，确认后应用并注销。可用会话名为 `hyprland` 和 `hyprland-uwsm`。
 
-如果只是临时增加一个 Hyprland 会话，可以保留 Niri 的系统开关；一次只运行一个
-compositor。
-
-### 2. Home Manager 开关
-
-在 `users/drinkto/default.nix` 中启用：
-
-```nix
-modules.home.desktop.niri.enable = false;  # 如果不再需要 Niri 用户配置
-modules.home.desktop.hyprland.enable = true;
-```
-
-DMS 已由默认配置启用（`programs.dank-material-shell.enable = true;`），Hyprland
-配置复用同一份 DMS。
-
-### 3. 构建和登录
-
-```bash
-sudo nixos-rebuild build --flake .#e490
-sudo nixos-rebuild switch --flake .#e490
-```
-
-注销，在 DMS Greeter 选择 **Hyprland**。默认会话仍是 Niri；如果想让 Hyprland
-默认登录：
-
-```nix
-services.displayManager.defaultSession = "hyprland";
-```
+要替换 Niri，关闭系统和用户两处 Niri 开关，同时设置 `services.displayManager.defaultSession = "hyprland";`。切回时恢复默认会话。
 
 ## 当前键位
 
@@ -72,14 +45,14 @@ services.displayManager.defaultSession = "hyprland";
 ```text
 modules/home/desktop/hyprland.nix          Hyprland 配置源
 ~/.config/hypr/hyprland.conf        Home Manager 生成的实际配置
-modules/nixos/desktop/hyprland.nix    Hyprland 系统开关
+hosts/e490/default.nix    Hyprland 系统开关
 users/drinkto/default.nix            用户层开关（modules.home.desktop.*）
 ```
 
-DMS 由 Hyprland 的 `exec-once` 启动：
+Hyprland 用 `exec-once` 启动 DMS，生成时会把下面的 dms 换成绝对路径。
 
 ```text
-exec-once = /nix/store/.../bin/dms run
+exec-once = dms run
 ```
 
 ## 验证
@@ -100,7 +73,7 @@ journalctl --user -b | grep -i -E 'hyprland|dms|portal'
 
 注销到 DMS Greeter，选择 Niri，然后把以下开关设为 `false`：
 
-- `hosts/e490/default.nix` 中 `modules.desktop.hyprland.enable = false;`（恢复 Niri 时同时恢复 Niri 开关）；
+- `hosts/e490/default.nix` 中 `programs.hyprland.enable = false;`（恢复 Niri 时同时恢复 Niri 开关）；
 - `users/drinkto/default.nix` 中 `modules.home.desktop.hyprland.enable = false;`。
 
 DMS 配置保留给 Niri 使用。重新 build/switch。Hyprland/DMS 用户数据不会自动删除。

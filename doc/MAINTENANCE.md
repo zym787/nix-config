@@ -76,42 +76,10 @@ nix eval --raw .#homeConfigurations.e490.activationPackage.drvPath
 - 评估 NixOS 系统输出；
 - `formatting`：alejandra 格式检查；
 - `eval-tests`：默认会话、DMS Greeter/greetd、代理默认、stateVersion、DMS 等配置不变量；
-- `niri-config`：生成的 Niri 配置通过 `niri validate`；
+- 启用 Niri 用户配置时，`niri-config` 对生成文件运行 `niri validate`。
 - `statix` / `deadnix`：Nix 静态检查；
 
 CI 验证 e490 的默认配置，独立用户输出由第二条命令求值。完整构建、切换及回滚见[升级手册](UPGRADE.md)。
-
-### 3.3 CI/CD 功能取舍
-
-参考 8 份公开配置后的结论：**只有 Foundry 有完整 CI/CD**（Hydra 构建所有
-host、binary cache、pull 自动升级）；大多数个人配置没有 GitHub Actions，
-主要靠本地 `nixos-rebuild`。
-
-| 功能 | 当前是否启用 | 说明 |
-| :--- | :--- | :--- |
-| flake eval + eval-tests | ✅ | 必选，能拦住大多数配置错误 |
-| 格式检查 | ✅ | alejandra check |
-| Niri 配置校验 | ✅ | `niri validate` 作为 flake check |
-| statix/deadnix 静态检查 | ✅ | 已纳入 `nix flake check` |
-| pre-commit | ✅ | 暂存文件格式化 + eval |
-| 完整闭包构建 | ⬜ 本地 | `nixos-rebuild build`，不放进每次提交 |
-| CI 自动 build | ⬜ 可选 | 多主机/有缓存时再加 |
-| binary cache | ⬜ 可选 | 自建 Hydra/Cachix 才有意义 |
-| CD / 自动部署 | ❌ | 笔记本不建议；需要 root/硬件/密钥 |
-| 自动升级 | ❌ | 服务器可用 pull 模式；笔记本手动 switch |
-| Hydra/self-hosted runner | ❌ | 单机配置过重 |
-
-CI 的目的不是“证明能在你的设备上启动”，而是：
-
-1. 防止 flake 评估失败；
-2. 防止格式回退；
-3. 给 PR/分支提供一个统一的检查结果；
-4. 不接触设备、不持有部署密钥。
-
-真正的“编译通过”由本地 `nixos-rebuild build` 完成；真正的部署由本地
-`nixos-rebuild switch` 完成。CI 不应替代这两步。
-
----
 
 ## 4. 日常维护
 
@@ -567,10 +535,10 @@ powerprofilesctl set balanced
 
 GNOME 扩展（仅启用 GNOME 时）：
 
-- 默认 Niri 会话不启用 `modules.home.desktop.gnome.enable`，AppIndicator/kimpanel 不会安装或
+- 默认 Niri 会话不启用 `programs.gnome-shell.enable`，AppIndicator/kimpanel 不会安装或
   启用；Niri/DMS 下输入法继续使用系统 fcitx5 Wayland 前端。
 - 可选 GNOME 由 `modules/home/desktop/gnome.nix` 的 `programs.gnome-shell.extensions`
-  管理；需设置 `modules.home.desktop.gnome.enable = true;`，启用步骤见 `doc/desktops/gnome.md`。
+  管理；需设置 `programs.gnome-shell.enable = true;`，启用步骤见 `doc/desktops/gnome.md`。
 - 扩展包使用 `pkgs.gnome51Extensions`（当前 GNOME Shell 51.1）；不要直接用
   联合集 `pkgs.gnomeExtensions`，升级时可能选到不兼容的版本。
 - 启用 GNOME 时会启用：
@@ -729,7 +697,7 @@ Steam 下载/代理：
 
 对应模块：
 
-- AppImage：`modules/nixos/system/appimage.nix`
+- AppImage：`hosts/e490/default.nix` 的 `programs.appimage`
 - Flatpak：`modules/nixos/system/flatpak.nix`
 
 AppImage：
@@ -852,9 +820,9 @@ Steam（gamescope + Big Picture）
 
 GNOME、KDE、Hyprland 默认关闭，通过系统/用户层 enable 开关控制：
 
-- 系统开关：`hosts/e490/default.nix` 的 `modules.desktop.*.enable`
-- 用户开关：`users/drinkto/default.nix` 的 `modules.home.desktop.*.enable`
-- 系统模块：`modules/nixos/desktop/{niri,dms-greeter,gnome,kde,hyprland,libinput}.nix`
+- [桌面开关对照](desktops/README.md)列出主机入口中的官方选项和组合功能。
+- 用户入口 `users/drinkto/default.nix` 控制 Niri、Hyprland 和 GNOME 扩展。
+- 系统模块：`modules/nixos/desktop/{default,niri,dms-greeter,libinput}.nix`
 - 用户模块：`modules/home/desktop/{niri,gnome,hyprland}.nix`
 - 通用外观：`modules/home/base/appearance.nix`、`settings/theme.nix`
 - DMS：`users/drinkto/default.nix` 的 `programs.dank-material-shell`

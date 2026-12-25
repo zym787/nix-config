@@ -53,7 +53,8 @@ Niri 25.08+ 会自动集成 `PATH` 中的 `xwayland-satellite`，所以配置里
 ## 构建与登录
 
 ```bash
-sudo nixos-rebuild build --flake .#e490
+nixos-rebuild build --flake .#e490
+# 仅在构建成功且用户确认后执行切换
 sudo nixos-rebuild switch --flake .#e490
 ```
 
@@ -176,6 +177,7 @@ dms run
 ```bash
 nix flake check --show-trace
 nixos-rebuild build --flake .#e490
+# 仅在构建成功且用户确认后执行切换
 sudo nixos-rebuild switch --flake .#e490
 niri validate -c ~/.config/niri/config.kdl
 ```
@@ -195,7 +197,7 @@ journalctl --user-unit=niri -b
 
 输入法仍是系统级 fcitx5 + Rime，Wayland 前端由 `modules/nixos/input/fcitx5.nix` 启用。
 Niri 下不需要 GNOME Shell 扩展的 kimpanel：`modules/home/desktop/gnome.nix` 的
-AppIndicator/kimpanel 只在重新启用 GNOME 时导入，不会影响 Niri。
+AppIndicator/kimpanel 只在启用 `programs.gnome-shell.enable` 后生效，不会影响 Niri。
 
 ## 输入与触摸板
 
@@ -218,7 +220,7 @@ input {
 1. 注销；
 2. 在 DMS Greeter 选择目标会话，或按 `Ctrl+Alt+F2` 进 TTY 修改配置；
 3. 在 `hosts/e490/default.nix` 设置 `modules.desktop.niri.enable = false;`，
-   按需启用 `modules.desktop.gnome/kde/hyprland.enable`；
+   按[桌面开关对照](README.md)选择目标会话。
 4. 在 `users/drinkto/default.nix` 设置 `modules.home.desktop.niri.enable = false;`
    （以及目标桌面的用户模块开关 / DMS 开关）；
 5. 设置 `services.displayManager.defaultSession`，重新 `nix flake check`、build/switch。

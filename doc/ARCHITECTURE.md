@@ -10,7 +10,8 @@
 flake.nix
 ├─ nixosConfigurations.e490 → hosts/e490/default.nix
 │  ├─ hardware-configuration.nix、graphics.nix、printing.nix
-│  ├─ modules/nixos/default.nix → 系统模块
+│  ├─ modules/nixos/default.nix → 系统基础和可选功能
+│  ├─ modules/nixos/desktop/default.nix → 桌面公共配置
 │  └─ home-manager.users.drinkto → hosts/e490/drinkto.nix → users/drinkto/default.nix
 │                                  ├─ modules/home/default.nix → 用户模块
 │                                  └─ inputs.dms.homeModules.dank-material-shell
@@ -47,7 +48,7 @@ rg -n 'programs\.ghostty|ghostty\.nix' users modules/home
 
 ## 修改后如何判断结果
 
-- [checks.nix](../checks.nix) 检查格式、静态问题、生成的 Niri 配置和 e490 预期值。切换默认桌面或代理会影响这些预期。更改默认策略时同步审查对应检查，关闭 Niri 用户配置时还要处理 KDL 检查的输入。
+- [checks.nix](../checks.nix) 检查格式、静态问题、生成的 Niri 配置和 e490 预期值。检查要求默认会话实际存在，并核对两种入口的 Niri 配置。只有启用 Niri 时才校验 KDL。代理和编码工具仍有明确的默认值检查。
 - [CI](../.github/workflows/flake_evaltests.yml) 运行 flake 检查，并单独求值独立 Home Manager 的激活包。完整系统构建在本地执行。
 - [升级手册](UPGRADE.md) 给出验证、切换和回滚步骤。系统与用户的 `stateVersion` 分别归主机和用户入口管理，当前均为 `25.05`，升级软件时保持原值。
 

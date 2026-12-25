@@ -8,6 +8,7 @@
     ./hardware-configuration.nix
     ./graphics.nix
     ./printing.nix
+    ../../modules/nixos/desktop
     ../../modules/nixos
   ];
 
@@ -22,30 +23,38 @@
   # 状态版本属于主机自身，不从全局 settings 继承。
   system.stateVersion = "25.05";
 
-  # 系统功能开关：当前保持 Niri + DMS Greeter + Steam 的行为。
+  # NixOS 自带的选项可直接查手册。LocalSend 需要局域网入站端口。
+  networking.networkmanager.enable = true;
+  programs.localsend = {
+    enable = true;
+    openFirewall = true;
+  };
+  programs.appimage = {
+    enable = true;
+    binfmt = true;
+  };
+  hardware.bluetooth = {
+    enable = true;
+    powerOnBoot = true;
+    settings.General.Enable = "Source,Sink,Media,Socket";
+  };
+
+  # 本机手动刷新固件元数据。
+  systemd.services.fwupd-refresh.enable = false;
+  systemd.timers.fwupd-refresh.enable = false;
+
+  # 仓库内的组合功能，各自的依赖和约束见 modules/nixos。
   modules = {
-    desktop = {
-      dms-greeter.enable = true;
-      niri.enable = true;
-      libinput.enable = true;
-    };
-
+    desktop.dms-greeter.enable = true;
+    desktop.niri.enable = true;
     gaming.steam.enable = true;
-
-    network = {
-      proxy.enable = true;
-      proxy.backend = "clash-verge";
-      localsend.enable = true;
-    };
-
     input.fcitx5.enable = true;
-
-    system = {
-      bluetooth.enable = true;
-      performance.enable = true;
-      flatpak.enable = true;
-      appimage.enable = true;
+    network.proxy = {
+      enable = true;
+      backend = "clash-verge";
     };
+    system.performance.enable = true;
+    system.flatpak.enable = true;
   };
 
   # DMS Greeter 从该用户目录同步 DMS 主题、壁纸和会话配置到登录界面。

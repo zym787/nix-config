@@ -1,5 +1,4 @@
 # 系统响应性/性能调优。
-# E490 不启用 thermald；温度由 intel_pstate + PPD 管理。
 {
   config,
   lib,
@@ -12,7 +11,6 @@ in {
 
   config = lib.mkIf cfg.enable {
     # zram：用压缩内存做优先 swap，减少磁盘 swap 抖动。
-    # 24G 内存取 25% ≈ 6G；磁盘 swap（24G）仍保留为后备。
     zramSwap = {
       enable = true;
       memoryPercent = 25;

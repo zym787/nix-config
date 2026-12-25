@@ -8,43 +8,64 @@
 }: let
   homeDrinkto = e490.home-manager.users.drinkto;
 
-  # 关键不变量：纯 eval，速度快，适合 CI。
+  session = e490.services.displayManager.defaultSession;
+  niri = homeDrinkto.modules.home.desktop.niri.enable;
+  hyprland = homeDrinkto.modules.home.desktop.hyprland.enable;
+
+  # 校验最终选择的会话，避免将正常的桌面切换当作回归。
   evalChecks = [
     {
       name = "standalone-home-matches-drinkto";
       ok =
-        standalone.username
+        standalone.home.username
         == homeDrinkto.home.username
-        && standalone.homeDirectory == homeDrinkto.home.homeDirectory
-        && standalone.stateVersion == homeDrinkto.home.stateVersion;
+        && standalone.home.homeDirectory == homeDrinkto.home.homeDirectory
+        && standalone.home.stateVersion == homeDrinkto.home.stateVersion;
     }
     {
       name = "hostname=e490";
       ok = e490.networking.hostName == "e490";
     }
     {
-      name = "defaultSession=niri";
-      ok = e490.services.displayManager.defaultSession == "niri";
+      name = "default-session-available";
+      ok = builtins.elem session e490.services.displayManager.sessionData.sessionNames;
     }
     {
-      name = "niri-enabled";
-      ok = e490.programs.niri.enable;
+      name = "niri-session-has-user-config";
+      ok = session != "niri" || niri;
     }
     {
-      name = "gnome-disabled";
-      ok = !e490.services.desktopManager.gnome.enable;
+      name = "niri-has-session-and-xwayland";
+      ok =
+        !niri
+        || (e490.programs.niri.enable
+          && builtins.any (p: (p.pname or p.name or "") == "xwayland-satellite") e490.environment.systemPackages);
     }
     {
-      name = "gdm-disabled";
-      ok = !e490.services.displayManager.gdm.enable;
+      name = "standalone-home-matches-niri";
+      ok =
+        standalone.modules.home.desktop.niri.enable
+        == niri
+        && (!niri || standalone.xdg.configFile."niri/config.kdl".text == homeDrinkto.xdg.configFile."niri/config.kdl".text);
     }
     {
-      name = "dms-greeter-enabled";
-      ok = e490.programs.dms-greeter.enable && e490.services.greetd.enable;
+      name = "hyprland-has-matching-session";
+      ok =
+        (hyprland -> e490.programs.hyprland.enable)
+        && (builtins.elem session ["hyprland" "hyprland-uwsm"] -> hyprland);
     }
     {
-      name = "dms-greeter-compositor=niri";
-      ok = e490.programs.dms-greeter.compositor.name == "niri";
+      name = "desktop-has-dms";
+      ok = (niri || hyprland) -> homeDrinkto.programs.dank-material-shell.enable;
+    }
+    {
+      name = "display-manager-enabled";
+      ok =
+        e490.services.displayManager.gdm.enable
+        || e490.services.displayManager.sddm.enable
+        || (e490.programs.dms-greeter.enable
+          && e490.services.greetd.enable
+          && e490.programs.dms-greeter.compositor.name == "niri");
     }
     {
       name = "system-stateVersion";
@@ -63,59 +84,49 @@
       ok = !e490.services.dae.enable && !e490.services.v2ray.enable && !e490.services.sing-box.enable;
     }
     {
-      name = "dms-enabled";
-      ok = homeDrinkto.programs.dank-material-shell.enable;
-    }
-    {
       name = "coding-agents-enabled";
       ok = homeDrinkto.programs.claude-code.enable && homeDrinkto.programs.codex.enable && homeDrinkto.programs.opencode.enable;
     }
-    {
-      name = "home-niri-enabled";
-      ok = homeDrinkto.modules.home.desktop.niri.enable;
-    }
-    {
-      name = "xwayland-satellite-installed";
-      ok = builtins.any (p: (p.pname or p.name or "") == "xwayland-satellite") e490.environment.systemPackages;
-    }
   ];
   failedEvalChecks = builtins.filter (c: !c.ok) evalChecks;
-in {
-  formatting =
-    pkgs.runCommand "check-formatting" {
-      nativeBuildInputs = [pkgs.alejandra];
-    } ''
-      alejandra --check ${src}
+in
+  {
+    formatting =
+      pkgs.runCommand "check-formatting" {
+        nativeBuildInputs = [pkgs.alejandra];
+      } ''
+        alejandra --check ${src}
+        touch $out
+      '';
+
+    eval-tests = pkgs.runCommand "eval-tests" {} (
+      if failedEvalChecks == []
+      then "touch $out"
+      else ''
+        echo "eval tests failed: ${lib.concatStringsSep ", " (map (c: c.name) failedEvalChecks)}" >&2
+        exit 1
+      ''
+    );
+
+    statix =
+      pkgs.runCommand "check-statix" {
+        nativeBuildInputs = [pkgs.statix];
+      } ''
+        statix check --config ${src}/statix.toml ${src}
+        touch $out
+      '';
+
+    deadnix =
+      pkgs.runCommand "check-deadnix" {
+        nativeBuildInputs = [pkgs.deadnix];
+      } ''
+        deadnix --fail ${src}
+        touch $out
+      '';
+  }
+  // lib.optionalAttrs niri {
+    niri-config = pkgs.runCommand "niri-validate" {} ''
+      ${pkgs.niri}/bin/niri validate -c ${homeDrinkto.xdg.configFile."niri/config.kdl".source}
       touch $out
     '';
-
-  eval-tests = pkgs.runCommand "eval-tests" {} (
-    if failedEvalChecks == []
-    then "touch $out"
-    else ''
-      echo "eval tests failed: ${lib.concatStringsSep ", " (map (c: c.name) failedEvalChecks)}" >&2
-      exit 1
-    ''
-  );
-
-  niri-config = pkgs.runCommand "niri-validate" {} ''
-    ${pkgs.niri}/bin/niri validate -c ${homeDrinkto.xdg.configFile."niri/config.kdl".source}
-    touch $out
-  '';
-
-  statix =
-    pkgs.runCommand "check-statix" {
-      nativeBuildInputs = [pkgs.statix];
-    } ''
-      statix check --config ${src}/statix.toml ${src}
-      touch $out
-    '';
-
-  deadnix =
-    pkgs.runCommand "check-deadnix" {
-      nativeBuildInputs = [pkgs.deadnix];
-    } ''
-      deadnix --fail ${src}
-      touch $out
-    '';
-}
+  }

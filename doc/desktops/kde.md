@@ -1,14 +1,14 @@
 # KDE Plasma（可选）
 
 KDE Plasma 当前**默认关闭**。默认桌面是 Niri + DMS；DMS Greeter 作为显示管理器，
-默认会话指向 Niri。KDE 通过 `modules.desktop.kde.enable` 开关启用。
+默认会话指向 Niri。KDE 通过 `services.desktopManager.plasma6.enable` 开关启用。
 
 ## 当前状态
 
 - 桌面：KDE Plasma 6（可选）
 - 显示管理器：DMS Greeter（greetd + dux-greeter）
 - 默认会话：Niri（`defaultSession = "niri"`）
-- KDE 系统级开关在 `modules/nixos/desktop/kde.nix`，默认关闭
+- KDE 系统级开关在 `hosts/e490/default.nix`，默认关闭
 - KDE 与 Steam 都可以在 DMS Greeter 选择；当前只默认启用 Niri + Steam
 
 ## 启用 KDE
@@ -18,7 +18,7 @@ KDE Plasma 当前**默认关闭**。默认桌面是 Niri + DMS；DMS Greeter 作
 1. 关闭 Niri 并启用 KDE：
    ```nix
    modules.desktop.niri.enable = false;
-   modules.desktop.kde.enable = true;
+   services.desktopManager.plasma6.enable = true;
    ```
 2. 把默认会话改为：
    ```nix
@@ -35,7 +35,8 @@ programs.dank-material-shell.enable = false; # 如果不再需要 DMS
 然后构建并切换：
 
 ```bash
-sudo nixos-rebuild build --flake .#e490
+nixos-rebuild build --flake .#e490
+# 仅在构建成功且用户确认后执行切换
 sudo nixos-rebuild switch --flake .#e490
 ```
 
@@ -62,8 +63,8 @@ services.displayManager.defaultSession = "plasma";
 ## 相关配置
 
 ```text
-modules/nixos/desktop/             Niri / DMS Greeter / KDE / libinput
-modules/nixos/base/audio.nix       PipeWire
+modules/nixos/desktop/             Niri / DMS Greeter / libinput
+modules/nixos/desktop/audio.nix       PipeWire
 modules/nixos/input/fcitx5.nix     fcitx5 + Rime
 modules/home/desktop/niri.nix      Niri + DMS 用户配置
 hosts/e490/default.nix             系统功能开关
@@ -100,7 +101,7 @@ Niri 默认会话下则使用 `modules/home/desktop/niri.nix` 的输入配置。
 
 1. 注销到 DMS Greeter；
 2. 选择 Niri 或 Steam；
-3. 在 `hosts/e490/default.nix` 设置 `modules.desktop.kde.enable = false;`，
+3. 在 `hosts/e490/default.nix` 设置 `services.desktopManager.plasma6.enable = false;`，
    恢复 `modules.desktop.niri.enable = true;` 和 `defaultSession = "niri"`；
 4. 在 `users/drinkto/default.nix` 恢复 `modules.home.desktop.niri.enable = true;`
    和 DMS 开关；
