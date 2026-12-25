@@ -196,17 +196,16 @@ git add flake.lock && git commit -m "chore: flake update"
 
 ### 4.2 清理与代际
 
+系统不启用按时间自动清理（`nix.gc.automatic = false`），避免一段时间不构建系统时代际过期被删。
+建议每月手动清理一次，只保留最新 10 个系统代际：
+
 ```bash
 sudo nix-env -p /nix/var/nix/profiles/system --list-generations
 sudo nix-env -p /nix/var/nix/profiles/system --delete-generations +10
 sudo nix-collect-garbage
 ```
 
-系统级定时任务 `nix-gc-system-generations.timer` 每周执行一次，只按数量保留最新
-10 个系统代际（`nix-env ... --delete-generations +10`），不再按 14 天时间清理。
-因此长时间不构建也只会保留最近 10 个代际，不会因为时间过期被清空；
-只有超过 10 个时才删除最旧的代际。`boot.loader.systemd-boot.configurationLimit = 10`
-仅限制 systemd-boot 菜单条目，不负责删除 system profile 代际。
+`boot.loader.systemd-boot.configurationLimit = 10` 仅限制 systemd-boot 菜单条目，不负责删除 system profile 代际。
 
 ### 4.3 包变更检查
 
