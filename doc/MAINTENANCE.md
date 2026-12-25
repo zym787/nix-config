@@ -93,16 +93,18 @@ CI 验证 e490 的默认配置，独立用户输出由第二条命令求值。�
 
 ### 4.2 清理与代际
 
-系统不启用按时间自动清理（`nix.gc.automatic = false`），避免一段时间不构建系统时代际过期被删。
-建议每月手动清理一次，只保留最新 10 个系统代际：
+系统使用 NixOS 内置的 `nix.gc`，每月清理 30 天前的旧代际，并回收不可达的 Nix store
+路径；不依赖自定义清理脚本。`boot.loader.systemd-boot.configurationLimit = 10`
+只限制 systemd-boot 菜单条目，不负责删除 system profile 代际。
+
+按时间清理意味着长时间不构建时，超过 30 天的旧代际仍会在定时器运行时被清理。
+如需手动按数量保留最新 10 个代际：
 
 ```bash
 sudo nix-env -p /nix/var/nix/profiles/system --list-generations
 sudo nix-env -p /nix/var/nix/profiles/system --delete-generations +10
 sudo nix-collect-garbage
 ```
-
-`boot.loader.systemd-boot.configurationLimit = 10` 仅限制 systemd-boot 菜单条目，不负责删除 system profile 代际。
 
 ### 4.3 包变更检查
 

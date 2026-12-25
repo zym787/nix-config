@@ -17,8 +17,13 @@
     extra-trusted-public-keys = settings.extraTrustedPublicKeys;
   };
 
-  # 不启用按时间自动清理（nix.gc）；需要时按文档手动清理旧代际。
+  # 使用 NixOS 内置的 nix.gc：每月清理 30 天前的旧代际。
   # 定期去重/优化 store 仍然保留。
+  nix.gc = {
+    automatic = true;
+    dates = "monthly";
+    options = "--delete-older-than 30d";
+  };
   nix.optimise.automatic = true;
 
   time.timeZone = "Asia/Shanghai";

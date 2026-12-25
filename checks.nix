@@ -59,6 +59,13 @@
       ok = (niri || hyprland) -> homeDrinkto.programs.dank-material-shell.enable;
     }
     {
+      name = "gc-monthly-30d";
+      ok =
+        e490.nix.gc.automatic
+        && e490.nix.gc.options == "--delete-older-than 30d"
+        && e490.boot.loader.systemd-boot.configurationLimit == 10;
+    }
+    {
       name = "display-manager-enabled";
       ok =
         e490.services.displayManager.gdm.enable
