@@ -23,8 +23,8 @@
 ```text
 hosts/e490/          机器专属配置：硬件、GPU、打印、主机功能开关
 modules/nixos/       系统级模块：base 始终启用；desktop/gaming/network/input/system 按需启用
-modules/home/        用户级模块：base 始终启用；agents/apps/desktop/input/system 按需启用
-users/drinkto/       个人身份、用户层开关、极少量个人覆盖
+modules/home/        共享的 shell、外观和可选功能
+users/drinkto/       个人身份、程序选择、软件清单和别名
 settings/            全局数据：镜像源、insecure 包、theme
 doc/                 架构、升级、workaround、桌面/代理文档
 ```

@@ -21,13 +21,6 @@
   # 定期去重/优化 store 仍然保留。
   nix.optimise.automatic = true;
 
-  # systemd-boot：最多显示最近 10 个代际，避免 boot 分区无限增长。
-  # 注意 configurationLimit 只限制启动菜单条目，不删除 system profile 代际；
-  # 旧代际可按 README / 维护手册中的命令手动保留最新 10 个。
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
-  boot.loader.systemd-boot.configurationLimit = 10;
-
   time.timeZone = "Asia/Shanghai";
 
   # 系统 locale；中文输入法在 modules/nixos/input/fcitx5.nix。

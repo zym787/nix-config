@@ -8,10 +8,10 @@ Steam 会话是当前**默认启用**的第二个 DMS Greeter 会话，和 Niri 
 ```text
 hosts/e490/default.nix
   modules.gaming.steam.enable = true
+  programs.steam.gamescopeSession.args = [ "-W" "1920" "-H" "1080" "-f" "-r" "60" ]
 
 modules/nixos/gaming.nix
   programs.steam.gamescopeSession.enable = true
-  args = [ "-W" "1920" "-H" "1080" "-f" "-r" "60" ]
   env.MANGOHUD = "1"
 ```
 

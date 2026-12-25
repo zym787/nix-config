@@ -20,17 +20,6 @@
       ];
     };
 
-    shellAliases = {
-      ls = "eza";
-      ll = "eza -l";
-      la = "eza -la";
-      lt = "eza --tree";
-      cat = "bat";
-      g = "git";
-      nrs = "sudo nixos-rebuild switch --flake $HOME/Documents/nixos#e490";
-      nrb = "sudo nixos-rebuild build --flake $HOME/Documents/nixos#e490";
-    };
-
     # starship 的 Home Manager 模块会加入初始化；这里保留少量交互设置。
     initContent = lib.mkOrder 1000 ''
       setopt HIST_IGNORE_DUPS

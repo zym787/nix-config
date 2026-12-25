@@ -2,6 +2,9 @@
 # 这里只保留用户身份、个人开关和个人设置；软件配置在各 modules/home 模块中。
 {inputs, ...}: {
   imports = [
+    ../../modules/home/base/appearance.nix
+    ./packages.nix
+    ../../modules/home/base/shell.nix
     ../../modules/home
     inputs.dms.homeModules.dank-material-shell
   ];
@@ -41,7 +44,17 @@
     enableCalendarEvents = false;
   };
 
-  # git 身份属于个人配置。
+  # eza 和 bat 随个人软件清单安装。
+  programs.zsh.shellAliases = {
+    ls = "eza";
+    ll = "eza -l";
+    la = "eza -la";
+    lt = "eza --tree";
+    cat = "bat";
+    g = "git";
+  };
+
+  programs.git.enable = true;
   programs.git.settings.user = {
     name = "drinkto";
     email = "z_one787@163.com";

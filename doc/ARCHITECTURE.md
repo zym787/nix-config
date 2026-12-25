@@ -11,10 +11,10 @@ flake.nix
 ├─ nixosConfigurations.e490 → hosts/e490/default.nix
 │  ├─ hardware-configuration.nix、graphics.nix、printing.nix
 │  ├─ modules/nixos/default.nix → 系统模块
-│  └─ home-manager.users.drinkto → users/drinkto/default.nix
+│  └─ home-manager.users.drinkto → hosts/e490/drinkto.nix → users/drinkto/default.nix
 │                                  ├─ modules/home/default.nix → 用户模块
 │                                  └─ inputs.dms.homeModules.dank-material-shell
-├─ homeConfigurations.e490 → users/drinkto/default.nix
+├─ homeConfigurations.e490 → hosts/e490/drinkto.nix → users/drinkto/default.nix
 └─ checks.x86_64-linux → checks.nix
 ```
 
@@ -26,6 +26,7 @@ flake.nix
 | --- | --- | --- |
 | 机器名、账户、信任权限、硬件 | [hosts/e490](../hosts/e490/default.nix) | 同目录硬件文件 |
 | 系统服务、游戏、输入法 | 主机的 `modules` 或官方选项 | [系统模块清单](../modules/nixos/default.nix)，Steam 在 `gaming.nix` |
+| 屏幕缩放、构建别名 | [主机上的用户差异](../hosts/e490/drinkto.nix) | 个人软件见 [packages.nix](../users/drinkto/packages.nix) |
 | 终端、编码工具、个人设置 | [users/drinkto](../users/drinkto/default.nix) | [用户模块清单](../modules/home/default.nix) 的 apps、agents、base |
 | Niri 会话和快捷键 | 系统 `modules.desktop.niri.enable` 和用户 `modules.home.desktop.niri.enable` | [系统会话](../modules/nixos/desktop/niri.nix)、[用户 KDL](../modules/home/desktop/niri.nix) |
 | 代理后端 | 主机的 `modules.network.proxy.backend` | [代理手册](PROXY.md)，用户侧 Clash 开关只管理更新策略 |
@@ -42,7 +43,7 @@ rg -n 'programs\.ghostty|ghostty\.nix' users modules/home
 
 新增功能先查 [NixOS](https://search.nixos.org/options) 或 [Home Manager](https://nix-community.github.io/home-manager/options.xhtml) 的官方选项。单一软件直接使用官方开关。组合多个服务、处理互斥关系或缺少官方模块时，才考虑 `lib.mkEnableOption` 和 `lib.mkIf`。系统选项放在 `modules.<领域>`，用户选项放在 `modules.home.<领域>`。
 
-新文件加入对应模块清单的 `imports`，再按路径暂存。导入让选项可用，开关决定可选配置是否生效。两个 `base/` 目录只放始终需要的内容，不依赖可选功能。密钥、订阅和登录态留在运行环境。
+可选模块加入对应清单的 `imports`。用户入口直接选用共享 shell 和外观，个人软件单独列出。新增文件按路径暂存。密钥、订阅和登录态留在运行环境。
 
 ## 修改后如何判断结果
 

@@ -1,11 +1,6 @@
-# 用户级模块清单：基础模块始终加载，可选模块定义 modules.home.*.enable 开关。
+# 可选功能的声明与实现。具体用户选择自己的 shell、外观和软件。
 {
   imports = [
-    ./base/appearance.nix
-    ./base/git.nix
-    ./base/packages.nix
-    ./base/shell.nix
-
     ./agents/claude-code.nix
     ./agents/codex.nix
     ./agents/opencode.nix

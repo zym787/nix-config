@@ -9,7 +9,7 @@
 - **背景**：Koru 的 `modules-enables.nix` 在小型单机配置中直观，但需要维护自定义发现、
   漂移断言和依赖表；Nyx 的 profiles/roles/custom module tree 对当前单机过重。
 - **决策**：
-  - 基础设施/始终需要的功能放 `modules/nixos/base/`、`modules/home/base/`，不设开关；
+  - 基础设施放在 `modules/nixos/base/`，用户按需导入 `modules/home/base/` 中的 shell 和外观。
   - 复合功能使用 `modules.<domain>.<feature>.enable`（`lib.mkEnableOption`）；
   - 单一软件优先使用官方 `programs.*.enable`、`services.*.enable`；
   - 显式 `default.nix` imports，不使用隐藏自动扫描；

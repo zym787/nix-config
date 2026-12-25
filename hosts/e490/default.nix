@@ -11,6 +11,14 @@
     ../../modules/nixos
   ];
 
+  # systemd-boot：保留最近 10 个代际，避免 boot 分区无限增长。
+  boot.loader.systemd-boot.enable = true;
+  boot.loader.efi.canTouchEfiVariables = true;
+  boot.loader.systemd-boot.configurationLimit = 10;
+
+  # gamescope 使用本机的内屏分辨率和刷新率。
+  programs.steam.gamescopeSession.args = ["-W" "1920" "-H" "1080" "-f" "-r" "60"];
+
   # 状态版本属于主机自身，不从全局 settings 继承。
   system.stateVersion = "25.05";
 
@@ -65,7 +73,5 @@
   # 该主机启用 drinkto 的 Home Manager 配置。
   # 首次登录 zsh 时用户可能已生成 ~/.zshrc；保留原文件并让 HM 接管。
   home-manager.backupFileExtension = "hm-backup";
-  home-manager.users.drinkto = {
-    imports = [../../users/drinkto];
-  };
+  home-manager.users.drinkto = ./drinkto.nix;
 }

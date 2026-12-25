@@ -71,7 +71,7 @@
         config.allowUnfree = true;
       };
       extraSpecialArgs = moduleArgs;
-      modules = [./users/drinkto];
+      modules = [./hosts/e490/drinkto.nix];
     };
   in {
     nixosConfigurations.e490 = e490;

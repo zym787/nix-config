@@ -12,8 +12,14 @@
   ghostty = "${pkgs.ghostty}/bin/ghostty";
   kitty = "${pkgs.kitty}/bin/kitty";
 in {
-  options.modules.home.desktop.niri.enable =
-    lib.mkEnableOption "Niri user configuration";
+  options.modules.home.desktop.niri = {
+    enable = lib.mkEnableOption "Niri user configuration";
+    outputConfig = lib.mkOption {
+      type = lib.types.lines;
+      default = "";
+      description = "这台机器的 Niri output 段（KDL）。留空时使用自动检测。";
+    };
+  };
 
   config = lib.mkIf cfg.enable {
     xdg.configFile."niri/config.kdl".text = ''
@@ -41,10 +47,7 @@ in {
           }
       }
 
-      output "eDP-1" {
-          scale 1.25
-      }
-
+      ${cfg.outputConfig}
       layout {
           gaps 12
           center-focused-column "on-overflow"

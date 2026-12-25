@@ -5,7 +5,7 @@
 
 ## 功能与可靠性
 
-- [ ] **Wireshark 抓包权限**：`modules/home/base/packages.nix` 已包含 `wireshark`，
+- [ ] **Wireshark 抓包权限**：`users/drinkto/packages.nix` 已包含 `wireshark`，
   但尚未启用 `programs.wireshark` 或把用户加入 `wireshark` 组；需要时补充并验证
   `dumpcap -D`。
 - [ ] **SSH 决策**：`hosts/e490/default.nix` 保留了 SSH 公钥，但
@@ -28,8 +28,6 @@
 
 - [ ] **pre-commit 自动 `git add`**：`.githooks/pre-commit` 格式化后会重新暂存整个
   文件；部分暂存时可能带入未预期改动，后续可改为检查模式或 git-hooks。
-- [ ] **主机/用户抽象**：`nrs`/`nrb` 别名、Niri 的
-  `eDP-1`/缩放仍绑定当前主机；出现第二台主机时再抽象。
 - [ ] **CI 扩展**：当前 CI 做 flake checks + 独立 HM evaluation；完整闭包构建、
   缓存和多主机矩阵等有需要时再加，不自动部署。
 - [ ] **公开仓库元数据**：配置文件/历史提交可能含邮箱、SSH 公钥、磁盘 UUID 等

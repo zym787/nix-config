@@ -1,5 +1,4 @@
-# 用户级基础软件集合：总是启用的日常工具和开发环境。
-# 可选桌面软件、无官方开关的应用应放到 modules/home/apps/ 或 feature 模块。
+# drinkto 的个人软件。需要配置的程序优先使用 default.nix 里的官方选项。
 {pkgs, ...}: {
   home.packages = with pkgs; [
     # 日常与文件管理

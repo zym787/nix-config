@@ -33,7 +33,8 @@ Niri 是**当前默认桌面**，使用 **Niri + DankMaterialShell（DMS，Dux S
 ## 组成与文件
 
 ```text
-modules/home/desktop/niri.nix              Niri KDL 配置、DMS 启动、键位
+hosts/e490/drinkto.nix              内屏输出和缩放
+modules/home/desktop/niri.nix       Niri KDL 配置、DMS 启动、键位
 ~/.config/niri/config.kdl           Home Manager 生成的实际配置
 ~/.config/dms/settings.json         DMS 用户配置（DMS 模块管理）
 modules/nixos/desktop/{niri,dms-greeter}.nix Niri / DMS Greeter / XWayland 系统开关
