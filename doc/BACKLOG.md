@@ -24,19 +24,13 @@
 
 ## 工程与长期维护
 
-- [ ] **独立 Home Manager 输出映射**：`flake.nix` 的 `mkHome` 忽略 host 参数，
-  `homeConfigurations.e490` 固定载入 `users/drinkto`。增加第二台主机或独立用户时，
-  先建立明确的 host/user 映射并为每个输出增加 eval 检查。
-- [ ] **文档入口收敛**：`README.md` 与 `doc/MAINTENANCE.md` 都包含操作命令，
-  后续功能变更需同步核对；若再出现漂移，将 README 缩为导航并以 `doc/UPGRADE.md`
-  作为升级流程的唯一详述。
+扩展步骤和验收条件见[维护与扩展计划](GUIDE.md)。
 
 - [ ] **pre-commit 自动 `git add`**：`.githooks/pre-commit` 格式化后会重新暂存整个
   文件；部分暂存时可能带入未预期改动，后续可改为检查模式或 git-hooks。
-- [ ] **主機/用户抽象**：`nrs`/`nrb` 别名、`trusted-users`、Niri 的
+- [ ] **主机/用户抽象**：`nrs`/`nrb` 别名、Niri 的
   `eDP-1`/缩放仍绑定当前主机；出现第二台主机时再抽象。
 - [ ] **CI 扩展**：当前 CI 做 flake checks + 独立 HM evaluation；完整闭包构建、
   缓存和多主机矩阵等有需要时再加，不自动部署。
-- [ ] **历史文档**：`doc/GUIDE.md` 是历史设计参考，后续可继续压缩或归档。
 - [ ] **公开仓库元数据**：配置文件/历史提交可能含邮箱、SSH 公钥、磁盘 UUID 等
   个人或设备元数据；公开前按 `doc/MAINTENANCE.md` 的隐私边界评估。

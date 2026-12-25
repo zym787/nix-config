@@ -9,11 +9,9 @@
 
   # Nix 守护进程设置：
   # - 启用 flakes / nix 命令；
-  # - drinkto 可以用 flake 的 nixConfig 指定 substituters；
   # - 国内镜像在 settings/default.nix，官方源由 NixOS 默认值补上。
   nix.settings = {
     experimental-features = ["nix-command" "flakes"];
-    trusted-users = ["drinkto"];
     substituters = settings.substituters;
     extra-substituters = settings.extraSubstituters;
     extra-trusted-public-keys = settings.extraTrustedPublicKeys;

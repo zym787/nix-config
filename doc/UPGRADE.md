@@ -22,12 +22,12 @@
    ```bash
    nix flake check --show-trace
    nixos-rebuild build --flake .#e490
-   readlink -f result
+   baseline=$(readlink -f result)
    ```
 
 ## 2. 更新顺序
 
-一次只更新一个 input，便于定位问题：
+在记录基线的同一终端中，每轮只选下面一项。完成验证后再为下一轮记录新基线。
 
 ```bash
 # 1. 先更新 nixpkgs
@@ -48,7 +48,8 @@ nix flake update llm-agents
 ```bash
 nix flake check --show-trace
 nixos-rebuild build --flake .#e490
-nix store diff-closures <旧 result> result
+nix eval --raw .#homeConfigurations.e490.activationPackage.drvPath
+nix store diff-closures "$baseline" result
 ```
 
 重点检查：

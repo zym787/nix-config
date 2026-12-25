@@ -1,8 +1,8 @@
 # 主机 e490 的入口：组合硬件、共享系统模块、用户和 Home Manager。
-{pkgs, ...}: let
-  # 主机特有变量（当前只有 hostName）。
-  hostVars = import ./variables.nix;
-in {
+{pkgs, ...}: {
+  networking.hostName = "e490";
+  nix.settings.trusted-users = ["drinkto"];
+
   # 共享系统配置；主机特有硬件和开关在本文件控制。
   imports = [
     ./hardware-configuration.nix
@@ -10,9 +10,6 @@ in {
     ./printing.nix
     ../../modules/nixos
   ];
-
-  # 主机名来自 variables.nix，保证磁盘/SSH/mDNS 名称一致。
-  networking.hostName = hostVars.hostName;
 
   # 状态版本属于主机自身，不从全局 settings 继承。
   system.stateVersion = "25.05";

@@ -19,9 +19,15 @@
 | 排查桌面、代理与日常维护 | [维护手册](doc/MAINTENANCE.md)、[桌面总览](doc/desktops/README.md)、[代理说明](doc/PROXY.md) |
 | 查看已知限制与后续改进 | [待办](doc/BACKLOG.md)、[临时方案](doc/WORKAROUNDS.md) |
 
-修改配置前先看 `git status --short --branch`，阅读 `AGENTS.md` 和架构说明；
-新增文件需先 `git add <文件>`，再执行 `nix flake check --show-trace` 与
-`nixos-rebuild build --flake .#e490`。切换系统需由用户确认。
+第一次修改可以跟着[用 Ghostty 定位配置](doc/ARCHITECTURE.md#第一次改配置)操作。改配置前阅读 [AGENTS.md](AGENTS.md)、[架构说明](doc/ARCHITECTURE.md)和[升级手册](doc/UPGRADE.md)。新增文件先按路径暂存。
+
+```bash
+git status --short --branch
+nix flake check --show-trace
+nixos-rebuild build --flake .#e490
+```
+
+以上命令只验证和构建。切换需由用户确认。后续升级与新增设备见[扩展计划](doc/GUIDE.md)。
 
 ## 项目状态
 
@@ -50,7 +56,7 @@
 | 未配置 | `a200i-dk` | SBC（sbc-home） | 推理服务器（计划） |
 | 未配置 | `bikini` | 桌面 PC（pc-main） | 桌面机（计划） |
 
-> 新增设备时按 `doc/ARCHITECTURE.md` 的“多设备扩展方式”操作，
+> 新增设备时按 `doc/ARCHITECTURE.md` 链接的[扩展计划](doc/GUIDE.md)操作，
 > 重新生成硬件配置并核对主机专属设置。
 
 ## 用户
@@ -223,7 +229,7 @@ https://mirror.sjtu.edu.cn/flathub
 系统和用户级 remote 都会自动配置；系统服务在 `modules/nixos/system/flatpak.nix`，
 用户级补正在 Home Manager activation 中完成。
 
-百度网盘（`com.baidu.NetDisk`）已安装到用户级 Flatpak：
+用户激活时会尝试安装百度网盘（`com.baidu.NetDisk`），可用以下命令确认结果：
 
 ```bash
 flatpak list --user --app | grep -i baidu
@@ -366,88 +372,6 @@ E490 上 **不启用 thermald**：该机的 `thinkpad_acpi dytc_lapmode` 会让 
 报 `Unsupported cpu model or platform` 并退出；温度/频率由 `intel_pstate` +
 `power-profiles-daemon` 管理。
 
-## 快速开始
-
-```bash
-# 首次构建/调试配置（仅构建，不切换）
-nixos-rebuild build --flake .#e490
-
-# 切换
-sudo nixos-rebuild switch --flake .#e490
-```
-
-## 常用命令
-
-### 构建与切换
-
-```bash
-nixos-rebuild build --flake .#e490            # 只构建，验证配置
-sudo nixos-rebuild switch --flake .#e490      # 构建并切换
-sudo nixos-rebuild switch --rollback          # 回滚到上一个代际
-```
-
-### 更新
-
-```bash
-nix flake update nixpkgs              # 一次只更新一个 input
-nix flake check --show-trace
-nixos-rebuild build --flake .#e490
-# 构建通过后，由用户确认，再执行 switch
-```
-
-### 查看代际
-
-```bash
-sudo nix-env -p /nix/var/nix/profiles/system --list-generations
-nh os info                            # 带闭包大小
-```
-
-### 清理
-
-系统不再自动清理旧代际，避免长时间不构建时代际被按时间删除；
-`configurationLimit = 10` 只限制 systemd-boot 菜单为 10 项。建议每月按需手动清理一次，保留最新 **10 个系统代际**：
-
-```bash
-sudo nix-env -p /nix/var/nix/profiles/system --delete-generations +10
-sudo nix-collect-garbage
-sudo nix-collect-garbage -d   # 清理所有旧代际（慎用）
-```
-
-### 格式化
-
-```bash
-nix fmt .                             # 使用 flake formatter（alejandra）
-```
-
-### Git hooks 与 CI
-
-首次 clone 后启用仓库自带的 pre-commit：
-
-```bash
-git config core.hooksPath .githooks
-```
-
-pre-commit 会：
-
-- 对暂存的 `.nix` 文件执行 `nix fmt`，并自动 `git add`
-- 执行 `nix flake check --no-build`（只评估，不构建系统闭包）
-
-完整 `nixos-rebuild build` **不放进 pre-commit**：它慢、依赖网络/构建缓存，
-且属于本机切换前的验证。提交前需要完整验证时手动执行：
-
-```bash
-nixos-rebuild build --flake .#e490
-```
-
-CI（GitHub Actions）只做通用的 flake 评估 + 格式检查：
-
-```bash
-nix flake check
-```
-
-不绑定具体主机、不部署设备。CI 的职责是防止 eval/格式回归，不是替代
-`nixos-rebuild switch`。
-
 ## 镜像与网络
 
 - **Git 源**：`https://mirrors.tuna.tsinghua.edu.cn/git/nixpkgs.git`
@@ -495,52 +419,10 @@ ls ~/.config/autostart/ | grep -i 软件名
 用 `lib.mkForce null` 清空旧选项，并以 `services.avahi.settings.publish.*` 等价表达，
 因此警告消失。仅设置 `settings.publish.*` 而不清空旧选项是无效的。
 
-## 设计参考与取舍
+## 设计与参考
 
-本项目参考了以下配置，但没有照搬它们的重型基础设施：
+[维护与扩展计划](doc/GUIDE.md) 记录四份参考配置的取舍和新增主机、用户的步骤。[决策记录](doc/DECISIONS.md) 说明现有约定的原因。
 
-- **nix-starter-configs / Foundry**：`hosts/`、`users/`、`modules/` 的分层。
-- **ryantm / luochen / novel2430**：主机与用户分离、变量集中。
-- **vimjoyer**：极简 flake 入口，适合单机起步。
-- **nixy**：dendritic/flake-parts 和硬化方案，适合多机/多模块的大仓库。
-- **imdomestic**：当前仓库无法访问，未能核对。
-
-当前只保留一个主机、一个用户，因此**不引入**：
-
-- Hydra/自建 binary cache、pull 自动升级
-- deploy-rs/colmena 自动部署
-- dendritic、flake-parts、import-tree 等大型架构
-- impermanence、disko、sops-nix（没有多机/服务器/密钥管理需求前）
-
-当前已具备的工程化设施：
-
-- `modules/` 分层模块与 `modules.*.enable` 开关；
-- `nix flake check`：格式、eval tests、Niri 配置校验、statix/deadnix；
-- `Justfile`、`doc/UPGRADE.md`、`doc/WORKAROUNDS.md`、`doc/DECISIONS.md`；
-- 独立 `homeConfigurations.e490` 输出，可单独更新用户层。
-
-值得后续按需吸收的：
-
-- `nixos-hardware` 的 E490/ThinkPad 硬件模块（电池、热管理、触摸板）
-- 多主机 / 多平台出现后，再考虑 flake-parts、inventory、动态构建矩阵和远程部署
-- 更复杂的 secrets 管理（agenix/sops-nix）
-
-## 目录结构
-
-详见 `doc/ARCHITECTURE.md`。
-
-## 相关文档
-
-- `doc/desktops/README.md`：KDE/GNOME/Niri/Hyprland/Steam 桌面配置总览
-- `doc/desktops/*.md`：各桌面的启用、键位、配置和故障排查
-- `doc/PROXY.md`：Clash Verge / dae / v2ray / sing-box 代理方案
-- `doc/UPGRADE.md`：升级、验证与回滚流程
-- `doc/WORKAROUNDS.md`：临时方案、固定 rev 与移除条件
-- `doc/DECISIONS.md`：架构与维护决策记录
-- `AGENTS.md`：AI agent / 人类维护指引
-- `doc/ARCHITECTURE.md`：架构设计 + 编码规则（改配置前必读）
-- `doc/MAINTENANCE.md`：维护手册、上手指南、故障排查与共性经验
-- `doc/BACKLOG.md`：当前待办与后续改进
 - NixOS 选项搜索：https://search.nixos.org/options
 - Home Manager 选项：https://nix-community.github.io/home-manager/options.xhtml
 - NixOS Wiki：https://wiki.nixos.org

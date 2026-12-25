@@ -1,7 +1,7 @@
 {
   description = "Drinkto's NixOS configuration";
 
-  # 所有外部输入。升级版本时改这里，然后执行 `nix flake update`。
+  # 所有外部输入。按需执行 `nix flake update <input>`。
   inputs = {
     # 系统主体使用 nixos-unstable，走清华 Git 镜像。
     nixpkgs.url = "git+https://mirrors.tuna.tsinghua.edu.cn/git/nixpkgs.git?ref=nixos-unstable&shallow=1";
@@ -43,126 +43,48 @@
     # 当前只支持 x86_64-linux；新增架构时在这里扩展。
     system = "x86_64-linux";
     pkgs = nixpkgs.legacyPackages.${system};
-    # 独立 Home Manager 配置需要单独允许 unfree 包。
-    homePkgs = import nixpkgs {
-      inherit system;
-      config.allowUnfree = true;
+    # 系统和两种 Home Manager 用法共享同一组模块参数。
+    moduleArgs = {
+      inherit inputs;
+      settings = import ./settings;
+      theme = import ./settings/theme.nix;
     };
 
-    # 全局数据与包分组；stateVersion 已按层放回 host/user。
-    settings = import ./settings {inherit inputs;};
-    theme = import ./settings/theme.nix;
+    e490 = nixpkgs.lib.nixosSystem {
+      inherit system;
+      specialArgs = moduleArgs;
+      modules = [
+        ./hosts/e490
+        home-manager.nixosModules.home-manager
+        {
+          home-manager.useGlobalPkgs = true;
+          home-manager.useUserPackages = true;
+          home-manager.extraSpecialArgs = moduleArgs;
+        }
+      ];
+    };
 
-    # 自动发现 hosts/ 下的主机目录；以 _ 开头的目录（如 _template）会被忽略。
-    hostNames =
-      builtins.filter
-      (n: !(nixpkgs.lib.hasPrefix "_" n))
-      (builtins.attrNames (builtins.readDir ./hosts));
-
-    # 为一台主机生成 NixOS 配置：
-    # - specialArgs 把 inputs/settings/theme 传给 NixOS 模块；
-    # - home-manager 作为 NixOS module 挂载，switch 时一起部署用户配置。
-    mkHost = host:
-      nixpkgs.lib.nixosSystem {
+    # 独立输出沿用 e490 这个名称，直接指定它管理的用户。
+    standaloneHome = home-manager.lib.homeManagerConfiguration {
+      pkgs = import nixpkgs {
         inherit system;
-        specialArgs = {inherit inputs settings theme;};
-        modules = [
-          ./hosts/${host}/default.nix
-          home-manager.nixosModules.home-manager
-          {
-            # 用户级包使用系统 pkgs，避免重复实例化 nixpkgs。
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            # 用户模块也需要 inputs、settings 和 theme。
-            home-manager.extraSpecialArgs = {inherit inputs settings theme;};
-          }
-        ];
+        config.allowUnfree = true;
       };
-
-    # 生成 { e490 = <nixosSystem>; ... }
-    configs = nixpkgs.lib.genAttrs hostNames mkHost;
-
-    # 独立 Home Manager 输出：方便只改用户层时单独 switch。
-    # 系统级 Niri/DMS Greeter/portal 等仍需 nixos-rebuild。
-    mkHome = _host:
-      home-manager.lib.homeManagerConfiguration {
-        pkgs = homePkgs;
-        extraSpecialArgs = {inherit inputs settings theme;};
-        modules = [./users/drinkto];
-      };
-
-    e490 = configs.e490.config;
-    homeDrinkto = e490.home-manager.users.drinkto;
-
-    # 关键不变量：纯 eval，速度快，适合 CI。
-    evalChecks = [
-      {
-        name = "hostname=e490";
-        ok = e490.networking.hostName == "e490";
-      }
-      {
-        name = "defaultSession=niri";
-        ok = e490.services.displayManager.defaultSession == "niri";
-      }
-      {
-        name = "niri-enabled";
-        ok = e490.programs.niri.enable;
-      }
-      {
-        name = "gnome-disabled";
-        ok = !e490.services.desktopManager.gnome.enable;
-      }
-      {
-        name = "gdm-disabled";
-        ok = !e490.services.displayManager.gdm.enable;
-      }
-      {
-        name = "gc-not-time-based";
-        ok = !e490.nix.gc.automatic && e490.boot.loader.systemd-boot.configurationLimit == 10;
-      }
-      {
-        name = "dms-greeter-enabled";
-        ok = e490.programs.dms-greeter.enable && e490.services.greetd.enable;
-      }
-      {
-        name = "dms-greeter-compositor=niri";
-        ok = e490.programs.dms-greeter.compositor.name == "niri";
-      }
-      {
-        name = "system-stateVersion";
-        ok = e490.system.stateVersion == "25.05";
-      }
-      {
-        name = "home-stateVersion";
-        ok = homeDrinkto.home.stateVersion == "25.05";
-      }
-      {
-        name = "clash-default-enabled";
-        ok = e490.programs.clash-verge.enable;
-      }
-      {
-        name = "other-proxy-backends-disabled";
-        ok = !e490.services.dae.enable && !e490.services.v2ray.enable && !e490.services.sing-box.enable;
-      }
-      {
-        name = "dms-enabled";
-        ok = homeDrinkto.programs.dank-material-shell.enable;
-      }
-      {
-        name = "coding-agents-enabled";
-        ok = homeDrinkto.programs.claude-code.enable && homeDrinkto.programs.codex.enable && homeDrinkto.programs.opencode.enable;
-      }
-      {
-        name = "home-niri-enabled";
-        ok = homeDrinkto.modules.home.desktop.niri.enable;
-      }
-      {
-        name = "xwayland-satellite-installed";
-        ok = builtins.any (p: (p.pname or p.name or "") == "xwayland-satellite") e490.environment.systemPackages;
-      }
-    ];
-    failedEvalChecks = builtins.filter (c: !c.ok) evalChecks;
+      extraSpecialArgs = moduleArgs;
+      modules = [./users/drinkto];
+    };
   in {
+    nixosConfigurations.e490 = e490;
+    homeConfigurations.e490 = standaloneHome;
+
+    checks.${system} = import ./checks.nix {
+      inherit pkgs;
+      inherit (nixpkgs) lib;
+      src = nixpkgs.lib.cleanSource ./.;
+      e490 = e490.config;
+      standalone = standaloneHome.config.home;
+    };
+
     # flake 的 formatter 必须是“按 system 索引”的 attrset，
     # 不能直接是 derivation，否则 nix flake check 会把它当成 system 名。
     formatter.${system} = pkgs.alejandra;
@@ -178,55 +100,6 @@
         git
         nix-output-monitor
       ];
-    };
-
-    # CI/本地检查：格式、配置不变量、Niri 配置语法。
-    checks.${system} = let
-      src = nixpkgs.lib.cleanSource ./.;
-    in {
-      formatting =
-        pkgs.runCommand "check-formatting" {
-          nativeBuildInputs = [pkgs.alejandra];
-        } ''
-          alejandra --check ${src}
-          touch $out
-        '';
-
-      eval-tests = pkgs.runCommand "eval-tests" {} (
-        if failedEvalChecks == []
-        then "touch $out"
-        else ''
-          echo "eval tests failed: ${builtins.concatStringsSep ", " (map (c: c.name) failedEvalChecks)}" >&2
-          exit 1
-        ''
-      );
-
-      niri-config = pkgs.runCommand "niri-validate" {} ''
-        ${pkgs.niri}/bin/niri validate -c ${homeDrinkto.xdg.configFile."niri/config.kdl".source}
-        touch $out
-      '';
-
-      statix =
-        pkgs.runCommand "check-statix" {
-          nativeBuildInputs = [pkgs.statix];
-        } ''
-          statix check --config ${src}/statix.toml ${src}
-          touch $out
-        '';
-
-      deadnix =
-        pkgs.runCommand "check-deadnix" {
-          nativeBuildInputs = [pkgs.deadnix];
-        } ''
-          deadnix --fail ${src}
-          touch $out
-        '';
-    };
-
-    # 通过 `nixos-rebuild --flake .#e490` 使用。
-    nixosConfigurations = configs;
-    homeConfigurations = {
-      e490 = mkHome "e490";
     };
   };
 

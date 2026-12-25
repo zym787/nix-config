@@ -1,7 +1,5 @@
-# 全局变量入口。
-# flake.nix 通过 `import ./settings { inherit inputs; }` 得到这个 attrset，
-# 再经 specialArgs 传给 NixOS / Home Manager 模块。
-{...}: {
+# 系统缓存与包例外。flake.nix 通过 moduleArgs.settings 传入模块。
+{
   # 系统级二进制缓存，供 modules/nixos/base/core.nix 的 nix.settings.substituters 使用。
   # 这里只列国内镜像；NixOS 默认值会自动补上 https://cache.nixos.org/，
   # 所以不要在这里重复写官方源，否则 nix config show 会出现两条官方地址。

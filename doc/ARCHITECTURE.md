@@ -1,226 +1,53 @@
-# 配置架构
+# 读懂这份配置
 
-> 本文档面向人类和 AI agent。修改配置前先读本文件、根目录 `AGENTS.md` 和
-> `doc/UPGRADE.md`。当前状态与模块边界以本文件为准；后续计划见 `doc/BACKLOG.md`。
+先看 [主机入口](../hosts/e490/default.nix) 和 [用户入口](../users/drinkto/default.nix)。前者决定机器提供哪些服务，后者决定 drinkto 登录后用哪些程序。改现有功能时，通常只需要打开其中一个入口和对应的实现。
 
-## 1. 设计目标
+## 从构建命令找到文件
 
-- 单机可读、可理解、可回滚；
-- 系统级与用户级分离，主机硬件与共享功能分离；
-- 可选软件、桌面和功能使用 `enable` 开关，基础设施保持 always-on；
-- 尽量使用 NixOS / Home Manager 官方 options，避免重复包装和自定义框架；
-- 显式 imports，路径和 option 名称一一对应，便于人类和 agent 定位；
-- 通过 eval tests、Nix 配置校验和静态检查在 CI 中尽早发现问题。
-
-## 2. 目录结构
+`nixos-rebuild build --flake .#e490` 选择 [flake.nix](../flake.nix) 中的 `nixosConfigurations.e490`。Nix 导入目录时读取其中的 `default.nix`。
 
 ```text
-.
-├── flake.nix                     # inputs、mkHost、homeConfigurations、checks、devShell、nixConfig
-├── flake.lock                    # 由 nix flake update 生成，不手动编辑
-├── AGENTS.md                     # agent 操作指引
-├── Justfile                      # 常用命令入口
-├── statix.toml                   # statix 规则配置
-├── hosts/
-│   └── e490/
-│       ├── default.nix           # 主机硬件 imports + 系统功能开关 + 用户挂载
-│       ├── hardware-configuration.nix
-│       ├── variables.nix         # hostName
-│       ├── graphics.nix          # E490 Intel/AMD GPU、32-bit 图形、switcheroo
-│       └── printing.nix          # Brother DCP-7057、CUPS/ipp-usb/sane
-├── modules/
-│   ├── nixos/                    # 系统级模块，modules/nixos/default.nix 显式 imports
-│   │   ├── base/                 # always-on：core/network/audio/fonts/packages/systemd
-│   │   ├── desktop/              # niri/dms-greeter/gnome/kde/hyprland/libinput
-│   │   ├── gaming.nix            # Steam + GameMode + MangoHud + gamescope 组合
-│   │   ├── network/              # proxy（多后端）、localsend
-│   │   ├── input/fcitx5.nix      # fcitx5 + Rime
-│   │   └── system/               # bluetooth/performance/flatpak/appimage
-│   └── home/                     # 用户级模块，modules/home/default.nix 显式 imports
-│       ├── base/                 # appearance/git/shell/packages（always-on）
-│       ├── agents/               # codex/claude-code/opencode（官方 programs.* 配置）
-│       ├── apps/                 # clash-verge/ghostty/obsidian
-│       ├── desktop/              # niri/hyprland/gnome
-│       ├── input/rime.nix        # Rime 用户配置
-│       └── system/flatpak.nix    # Flatpak 用户级镜像/应用初始化
-├── users/
-│   └── drinkto/
-│       └── default.nix           # 用户身份、stateVersion、用户层开关、git 身份
-├── settings/
-│   ├── default.nix               # substituters、permittedInsecurePackages
-│   └── theme.nix                 # 颜色/字体/光标纯数据
-├── doc/
-│   ├── desktops/                 # Niri/GNOME/KDE/Hyprland/Steam 文档
-│   ├── ARCHITECTURE.md
-│   ├── DECISIONS.md              # 架构决策记录
-│   ├── PROXY.md                  # 代理后端配置与切换
-│   ├── UPGRADE.md                # 升级流程
-│   ├── WORKAROUNDS.md            # 临时方案与移除条件
-│   └── MAINTENANCE.md
-└── wallpapers/
+flake.nix
+├─ nixosConfigurations.e490 → hosts/e490/default.nix
+│  ├─ hardware-configuration.nix、graphics.nix、printing.nix
+│  ├─ modules/nixos/default.nix → 系统模块
+│  └─ home-manager.users.drinkto → users/drinkto/default.nix
+│                                  ├─ modules/home/default.nix → 用户模块
+│                                  └─ inputs.dms.homeModules.dank-material-shell
+├─ homeConfigurations.e490 → users/drinkto/default.nix
+└─ checks.x86_64-linux → checks.nix
 ```
 
-## 3. 分层职责
+系统构建集成 Home Manager，使用系统的包集。独立输出另行导入 nixpkgs，适合单独验证用户配置。两条路径共享 `moduleArgs` 里的 inputs、settings 和 theme。独立构建不包含登录管理器、内核或系统服务。
 
-定位一次改动时，从开关入口开始：系统功能看 `hosts/e490/default.nix`，
-用户功能看 `users/drinkto/default.nix`；再沿对应的 `modules/*/default.nix`
-显式 import 找到实现。`flake.nix` 负责组合和检查，不在这里写具体服务配置。
+## 按任务找入口
 
-| 层 | 位置 | 放什么 | 不放什么 |
-| :--- | :--- | :--- | :--- |
-| 入口 | `flake.nix` | inputs、`mkHost`/`mkHome`、checks、devShell、formatter | 具体 `services.*` 或大量包列表 |
-| 主机 | `hosts/e490/` | 硬件、GPU、打印机、主机功能开关、用户挂载 | 通用桌面/软件配置 |
-| 系统基础 | `modules/nixos/base/` | 永远需要的 Nix/boot/locale/网络/音频/字体/基础包 | 可选软件开关 |
-| 系统功能 | `modules/nixos/{desktop,gaming,network,input,system}/` | 可开关的系统功能，组合官方配置 | 个人身份、个人 dotfiles |
-| 用户基础 | `modules/home/base/` | 通用外观、git、shell、基础 CLI 工具 | 可选桌面、个人软件开关 |
-| 用户软件 | `modules/home/apps/`、`modules/home/agents/` | 单软件配置/无官方模块的包装/编码 agent 配置 | 系统级服务 |
-| 用户入口 | `users/drinkto/default.nix` | 用户身份、stateVersion、用户层开关 | 大量软件配置 |
-| 数据 | `settings/` | 镜像源、insecure 包、theme 纯数据 | 模块逻辑 |
-| 文档 | `doc/`、`AGENTS.md` | 架构、升级、workaround、桌面/代理说明 | 与实际路径矛盾的旧说明 |
+| 要改什么 | 从哪里开始 | 继续看哪里 |
+| --- | --- | --- |
+| 机器名、账户、信任权限、硬件 | [hosts/e490](../hosts/e490/default.nix) | 同目录硬件文件 |
+| 系统服务、游戏、输入法 | 主机的 `modules` 或官方选项 | [系统模块清单](../modules/nixos/default.nix)，Steam 在 `gaming.nix` |
+| 终端、编码工具、个人设置 | [users/drinkto](../users/drinkto/default.nix) | [用户模块清单](../modules/home/default.nix) 的 apps、agents、base |
+| Niri 会话和快捷键 | 系统 `modules.desktop.niri.enable` 和用户 `modules.home.desktop.niri.enable` | [系统会话](../modules/nixos/desktop/niri.nix)、[用户 KDL](../modules/home/desktop/niri.nix) |
+| 代理后端 | 主机的 `modules.network.proxy.backend` | [代理手册](PROXY.md)，用户侧 Clash 开关只管理更新策略 |
+| 字体、颜色、光标 | [theme.nix](../settings/theme.nix) | 共用主题只写一次 |
+| 包例外和系统缓存 | [settings](../settings/default.nix) | flake 命令另有顶层 `nixConfig`，改镜像时核对两处 |
 
-主机名、GPU、打印、电源等 E490 专属配置在 `hosts/e490/`；`modules/` 只放共享逻辑。
-`system.stateVersion` 在 host，`home.stateVersion` 在 user，不放进全局 `settings`。
+## 第一次改配置
 
-## 4. enable 开关规则
-
-### 4.1 官方 options 优先
-
-简单软件直接用 NixOS/Home Manager 官方开关：
-
-```nix
-programs.kitty.enable = true;
-programs.ghostty.enable = true;
-programs.zsh.enable = true;
-services.openssh.enable = true;
-hardware.bluetooth.enable = true;
-```
-
-不要为仅有单个官方开关的软件再造 `modules.apps.foo.enable` 包装。
-
-### 4.2 组合功能使用 `modules.*.enable`
-
-只有涉及多个官方配置、依赖或互斥关系的功能，才在模块中用 `lib.mkEnableOption` 定义自定义开关：
-
-```nix
-# modules/nixos/desktop/niri.nix
-options.modules.desktop.niri.enable = lib.mkEnableOption "Niri desktop";
-config = lib.mkIf cfg.enable {
-  programs.niri.enable = true;
-  programs.niri.useNautilus = false;
-  environment.systemPackages = [ pkgs.xwayland-satellite ];
-  services.displayManager.defaultSession = lib.mkDefault "niri";
-};
-```
-
-当前主要开关：
-
-```nix
-# hosts/e490/default.nix
-modules = {
-  desktop = {
-    dms-greeter.enable = true;
-    niri.enable = true;
-    libinput.enable = true;
-  };
-  gaming.steam.enable = true;
-  network = {
-    proxy.enable = true;
-    proxy.backend = "clash-verge";
-    localsend.enable = true;
-  };
-  input.fcitx5.enable = true;
-  system = {
-    bluetooth.enable = true;
-    performance.enable = true;
-    flatpak.enable = true;
-    appimage.enable = true;
-  };
-};
-```
-
-用户层开关在 `users/drinkto/default.nix`：
-
-```nix
-modules.home = {
-  desktop.niri.enable = true;
-  apps = {
-    clash-verge.enable = true;
-    obsidian.enable = true;
-  };
-  input.rime.enable = true;
-  system.flatpak.enable = true;
-};
-programs.kitty.enable = true;
-programs.ghostty.enable = true;
-programs.claude-code.enable = true;
-programs.codex.enable = true;
-programs.opencode.enable = true;
-```
-
-编码 agent（Codex / Claude Code / OpenCode）的模块在 `modules/home/agents/`：
-它们不定义自定义 `enable` 开关，而是直接跟随官方 `programs.*.enable`：
-- `codex.nix`：启用时合并最小安全设置到 `~/.codex/config.toml`；
-- `claude-code.nix`：启用时合并非敏感设置并安装 `claude-monitor`；
-- `opencode.nix`：启用 `programs.opencode` 时同时安装 `opencode-desktop`。
-登录态/API key/MCP 等运行时配置留在用户目录，不写进 Nix store 或 git。
-
-### 4.3 禁止事项
-
-- 禁止为官方已有 `programs.*.enable`/`services.*.enable` 的单一软件再套同义开关；
-- 禁止自定义自动发现/switchboard 取代标准 imports（当前规模不需要）；
-- 禁止用注释掉配置行作为主要开关；
-- 禁止让 `base/` 基础模块依赖可选模块。
-
-## 5. 代理模块
-
-入口 `modules/nixos/network/proxy.nix`：
-
-```nix
-modules.network.proxy = {
-  enable = true;
-  backend = "clash-verge"; # clash-verge | dae | v2ray | sing-box
-};
-```
-
-- 默认保留 Clash Verge Rev，保证网络可用；
-- 其他后端通过同一总开关 + `backend` 选择，模块内有配置断言；
-- 详细文档：`doc/PROXY.md`。
-
-## 6. 主题与数据
-
-`settings/theme.nix` 只包含纯数据（字体、字号、光标、Niri 颜色），通过
-`specialArgs`/`extraSpecialArgs` 同时传给 NixOS 与 Home Manager。
-不要在多个 app 模块中重复定义同一颜色/字体。
-
-## 7. 多设备扩展方式
-
-- 新增主机：以 `hosts/e490/` 为参照建立新目录，重新生成硬件配置，
-  核对 `variables.nix`、硬件和功能开关；不要复制 E490 的磁盘 UUID、GPU 或打印机设置；
-- 新增共享功能：在 `modules/nixos/{domain}` 或 `modules/home/{domain}` 中添加模块，
-  在对应 `default.nix` 显式 import；
-- 新增用户：在 `users/` 下新增身份与用户层开关模块，在 host 挂载；
-- 当前单机不引入 flake-parts/haumea/Colmena；出现第二台主机、多系统或 output 膨胀时
-  再评估，决策见 `doc/DECISIONS.md`。
-
-当前 `flake.nix` 自动发现 `hosts/` 并生成 NixOS 输出，但独立
-`homeConfigurations.e490` 使用固定的 `users/drinkto`，`mkHome` 的 host 参数尚未参与选择。
-新增第二台主机或独立 Home Manager 用户时，须同步建立明确的 host/user 映射，
-并扩展 eval checks；详见 `doc/BACKLOG.md`。
-
-## 8. 检查与文档
-
-本地/CI 统一检查：
+以 Ghostty 为例。只想启用或关闭时，改用户入口的 `programs.ghostty.enable`。要改终端行为时，打开 [ghostty.nix](../modules/home/apps/ghostty.nix)。它用 `lib.mkIf` 让配置跟随官方开关。下面的搜索能找到开关、导入和实现。
 
 ```bash
-nix flake check --show-trace
-nixos-rebuild build --flake .#e490
+rg -n 'programs\.ghostty|ghostty\.nix' users modules/home
 ```
 
-`nix flake check` 包含：
+新增功能先查 [NixOS](https://search.nixos.org/options) 或 [Home Manager](https://nix-community.github.io/home-manager/options.xhtml) 的官方选项。单一软件直接使用官方开关。组合多个服务、处理互斥关系或缺少官方模块时，才考虑 `lib.mkEnableOption` 和 `lib.mkIf`。系统选项放在 `modules.<领域>`，用户选项放在 `modules.home.<领域>`。
 
-- `formatting`：alejandra 格式；
-- `eval-tests`：hostName、默认 Niri、DMS Greeter/greetd、代理默认、stateVersion、DMS 等不变量；
-- `niri-config`：生成的 Niri 配置通过 `niri validate`；
-- `statix`/`deadnix`：Nix 静态检查。
+新文件加入对应模块清单的 `imports`，再按路径暂存。导入让选项可用，开关决定可选配置是否生效。两个 `base/` 目录只放始终需要的内容，不依赖可选功能。密钥、订阅和登录态留在运行环境。
 
-升级和临时方案分别记录在 `doc/UPGRADE.md`、`doc/WORKAROUNDS.md`。
+## 修改后如何判断结果
+
+- [checks.nix](../checks.nix) 检查格式、静态问题、生成的 Niri 配置和 e490 预期值。切换默认桌面或代理会影响这些预期。更改默认策略时同步审查对应检查，关闭 Niri 用户配置时还要处理 KDL 检查的输入。
+- [CI](../.github/workflows/flake_evaltests.yml) 运行 flake 检查，并单独求值独立 Home Manager 的激活包。完整系统构建在本地执行。
+- [升级手册](UPGRADE.md) 给出验证、切换和回滚步骤。系统与用户的 `stateVersion` 分别归主机和用户入口管理，当前均为 `25.05`，升级软件时保持原值。
+
+新增设备或用户前看[扩展计划](GUIDE.md)。架构取舍见[决策记录](DECISIONS.md)，临时兼容措施见[移除条件](WORKAROUNDS.md)。

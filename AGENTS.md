@@ -70,7 +70,7 @@ doc/                 架构、升级、workaround、桌面/代理文档
 - 新增模块需同步：
   - 对应 option 和注释；
   - `doc/ARCHITECTURE.md` / `doc/UPGRADE.md` / `doc/WORKAROUNDS.md`（如适用）；
-  - 必要时 `flake.nix` 的 eval checks。
+  - 必要时在 `checks.nix` 更新对应检查。
 - 当前配置以本文件、`doc/ARCHITECTURE.md` 和实际模块为准；历史审计已删除，后续计划见 `doc/BACKLOG.md`。
 
 ## 多 agent 协作与交接

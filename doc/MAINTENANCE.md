@@ -24,71 +24,11 @@
 
 ## 2. 目录与职责
 
-```text
-flake.nix                  inputs / outputs / checks / devShell / nixConfig
-settings/                  substituters、permittedInsecurePackages、theme 数据
-hosts/e490/                主机入口、硬件、GPU、打印、hostName、系统功能开关
-users/drinkto/             用户身份、stateVersion、用户层开关
-modules/nixos/             系统级模块：base / desktop / gaming / network / input / system
-modules/home/              用户级模块：base / agents / apps / desktop / input / system
-doc/                       架构、升级、代理、workaround、桌面文档、历史记录
-doc/desktops/              KDE/GNOME/Niri/Hyprland/Steam 分桌面文档
-```
-
-新增内容放哪里：
-
-| 内容 | 位置 |
-| :--- | :--- |
-| 系统服务 / 内核 / 网络 | `modules/nixos/<domain>/<name>.nix`，在 `modules/nixos/default.nix` 显式 import，主机设置 `modules.*.enable` |
-| 用户级程序配置 | `modules/home/`（基础在 base，可选软件在 apps/desktop） |
-| 全局变量 / 主题 | `settings/default.nix`、`settings/theme.nix` |
-| 软件包 | 对应模块自己管理；基础包在 `modules/home/base/packages.nix` 或 `modules/nixos/base/packages.nix` |
-| 新主机 | 参照 `hosts/e490/` 建新目录，重新生成硬件配置并核对主机专属设置；flake 自动发现 |
-| 新用户 | 复制 `users/drinkto/`，改 username，在主机入口挂载 |
-
----
+参见[按任务找入口](ARCHITECTURE.md#按任务找入口)。新增用户或设备时按[扩展计划](GUIDE.md)注册输出。
 
 ## 3. 上手流程
 
-```bash
-cd ~/Documents/nixos
-
-# 1. 先确认现状并阅读 AGENTS.md / doc/ARCHITECTURE.md / doc/UPGRADE.md
-git status --short --branch
-nix flake check --no-build --show-trace
-nixos-rebuild build --flake .#e490
-
-# 2. 新建分支，改配置
-git switch -c feat/<topic>
-
-# 3. 格式化 + 完整验证；新增文件先按实际路径暂存，供 flake 读取
-nix fmt .
-nix flake check --show-trace
-nixos-rebuild build --flake .#e490
-
-# 4. 只暂存本次负责的文件，并核对暂存区
-git diff --cached
-git commit -m "feat(scope): subject"
-```
-
-上面两处暂存步骤用 `git add -- 实际/文件路径` 执行；不要把尖括号占位符
-原样复制到 shell，也不要用 `git add -A` 收入其他 agent 的改动。
-
-切换：
-
-```bash
-sudo nixos-rebuild switch --flake .#e490
-```
-
-回滚：
-
-```bash
-sudo nixos-rebuild switch --rollback
-# 或 git revert / git switch main
-```
-
-> **重要**：新建 `hosts/`、`users/`、`modules/` 文件后如果不 `git add`，
-> `nixos-rebuild --flake` 可能看不到这些文件。
+先看 [Agent 指引](../AGENTS.md) 和 [升级手册](UPGRADE.md)。用 `git status --short --branch` 核对工作区，实验使用独立分支。修改后只格式化本次负责的 Nix 文件，按路径暂存新文件，再执行完整检查与主机构建。提交前用 `git diff --cached` 核对内容。
 
 ### 3.1 Git pre-commit
 
@@ -133,23 +73,13 @@ nix eval --raw .#homeConfigurations.e490.activationPackage.drvPath
 
 `nix flake check` 包含：
 
-- 评估所有 `nixosConfigurations` / `homeConfigurations`；
+- 评估 NixOS 系统输出；
 - `formatting`：alejandra 格式检查；
 - `eval-tests`：默认会话、DMS Greeter/greetd、代理默认、stateVersion、DMS 等配置不变量；
 - `niri-config`：生成的 Niri 配置通过 `niri validate`；
 - `statix` / `deadnix`：Nix 静态检查；
-- 不 build 完整系统闭包，不部署、不绑定具体主机。
 
-CI **不是 CD**。个人 NixOS 设备的部署需要 root、硬件、磁盘和本机密钥，
-应由本人在设备上执行：
-
-```bash
-sudo nixos-rebuild build --flake .#e490
-sudo nixos-rebuild switch --flake .#e490
-```
-
-如果以后确实需要 CI 构建验证，建议用 `workflow_dispatch` 手动触发，
-并动态遍历 `nixosConfigurations`，不要写死 `e490`；不要自动部署到设备。
+CI 验证 e490 的默认配置，独立用户输出由第二条命令求值。完整构建、切换及回滚见[升级手册](UPGRADE.md)。
 
 ### 3.3 CI/CD 功能取舍
 
@@ -1050,5 +980,5 @@ grep -rn "TODO\|FIXME" --include="*.nix" .
 - `doc/PROXY.md`：代理后端配置与切换
 - `doc/DECISIONS.md`：架构决策记录
 - `doc/BACKLOG.md`：当前待办与后续改进
-- `doc/GUIDE.md`：历史设计参考
+- [维护与扩展计划](GUIDE.md)
 - `AGENTS.md`：AI agent 操作指引
