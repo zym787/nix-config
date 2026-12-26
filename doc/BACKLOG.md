@@ -10,9 +10,6 @@
   `dumpcap -D`。
 - [ ] **SSH 决策**：`hosts/e490/default.nix` 保留了 SSH 公钥，但
   `services.openssh.enable` 未启用；决定删除公钥还是启用加固后的 sshd。
-- [ ] **Flatpak activation**：`modules/home/system/flatpak.nix` 仍在 activation 中
-  联网安装/修正 remote，错误被吞掉；用户层切换可能显示成功但应用未安装。
-  后续可改为显式初始化命令，或至少报告失败并保留重试入口。
 - [ ] **Btrfs 维护**：尚未启用定期 scrub / 快照；如需保护 `/home`，评估
   `services.btrfs.autoScrub` 与 snapper。
 - [ ] **笔记本电源与休眠**：电池充电阈值、`boot.resumeDevice`/休眠尚未声明；

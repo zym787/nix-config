@@ -191,17 +191,20 @@ ls ~/Applications/AppImages/
 https://mirror.sjtu.edu.cn/flathub
 ```
 
-系统和用户级 remote 都会自动配置；系统服务在 `modules/nixos/system/flatpak.nix`，
-用户级补正在 Home Manager activation 中完成。
+系统级 remote 由 `modules/nixos/system/flatpak.nix` 的 systemd 服务维护；
+不再在 Home Manager activation 中联网安装应用，失败会直接显示在命令输出中。
 
-用户激活时会尝试安装百度网盘（`com.baidu.NetDisk`），可用以下命令确认结果：
+百度网盘（`com.baidu.NetDisk`）需要时手动安装：
 
 ```bash
+# 如需创建用户级 remote（已有可跳过）
+flatpak remote-add --user --if-not-exists flathub \
+  https://mirror.sjtu.edu.cn/flathub/flathub.flatpakrepo
+flatpak remote-modify --user --url=https://mirror.sjtu.edu.cn/flathub flathub
+
+flatpak install --user -y flathub com.baidu.NetDisk
 flatpak list --user --app | grep -i baidu
 flatpak run com.baidu.NetDisk
-
-# 如需重新安装或更新
-flatpak install --user -y flathub com.baidu.NetDisk
 flatpak update --user com.baidu.NetDisk
 ```
 

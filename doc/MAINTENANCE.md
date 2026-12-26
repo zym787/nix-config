@@ -724,18 +724,23 @@ systemctl --user status xdg-desktop-portal xdg-desktop-portal-gnome xdg-desktop-
 https://mirror.sjtu.edu.cn/flathub
 ```
 
-系统级 remote 由 `flatpak-flathub-cn.service` 维护；用户级 remote 由
-Home Manager activation 修正。需要手工补一次时：
+系统级 remote 由 `flatpak-flathub-cn.service` 维护；服务不再吞掉错误，
+失败可查：
+
+```bash
+journalctl -b -u flatpak-flathub-cn.service --no-pager
+# 修复网络后重试
+sudo systemctl restart flatpak-flathub-cn.service
+```
+
+Home Manager activation 不再联网修改用户级 remote 或安装应用，避免切换成功但
+应用缺失。需要用户级 mirror 或百度网盘时手动执行，错误会直接显示：
 
 ```bash
 flatpak remote-add --user --if-not-exists flathub \
   https://mirror.sjtu.edu.cn/flathub/flathub.flatpakrepo
 flatpak remote-modify --user --url=https://mirror.sjtu.edu.cn/flathub flathub
-```
-
-百度网盘已安装为用户级 Flatpak：
-
-```bash
+flatpak install --user -y flathub com.baidu.NetDisk
 flatpak list --user --app | grep -i baidu
 flatpak run com.baidu.NetDisk
 ```

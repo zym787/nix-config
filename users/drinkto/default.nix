@@ -25,7 +25,6 @@
     };
 
     input.rime.enable = true;
-    system.flatpak.enable = true;
   };
 
   # 简单软件优先使用 Home Manager 官方 enable 开关。

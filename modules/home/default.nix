@@ -14,6 +14,5 @@
     ./desktop/niri.nix
 
     ./input/rime.nix
-    ./system/flatpak.nix
   ];
 }
