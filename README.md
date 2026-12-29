@@ -239,8 +239,9 @@ udisksctl unmount -b /dev/sdX1
 sync
 ```
 
-固定内置硬盘（如 E490 的 `Document` / `BigData`）如需开机挂载，使用 NixOS
-`fileSystems` 按 UUID 配置；不要和可移动介质的自动挂载混在一起。
+固定内置硬盘 `Document` / `BigData` 由 `hosts/e490/storage.nix` 按 UUID 配置为
+开机自动挂载到 `/mnt/Document`、`/mnt/BigData`，使用 `ntfs3` 和 `nofail`；
+不要和可移动介质的自动挂载混在一起。
 
 ## 游戏与独显
 

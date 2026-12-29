@@ -766,7 +766,11 @@ sync
 
 - 系统侧启用 `services.udisks2`，并支持 `ntfs3`、`exfat`、`vfat`；
 - 用户侧启用 Home Manager 的 `services.udiskie`，`tray = "never"`，插入 U 盘/内存卡后自动挂载到 `/run/media/drinkto/<label>`；
-- 内置硬盘 `Document` / `BigData` 当前没有配置开机挂载；如需开机挂载，使用 `fileSystems` 按 UUID 配置并加 `nofail`。
+- 内置硬盘 `Document` / `BigData` 由 `hosts/e490/storage.nix` 开机自动挂载到 `/mnt/Document`、`/mnt/BigData`，使用 UUID、`ntfs3`、`nofail` 和 `x-systemd.device-timeout=10s`。检查：
+  ```bash
+  systemctl status mnt-Document.mount mnt-BigData.mount --no-pager
+  findmnt /mnt/Document /mnt/BigData
+  ```
 
 ### 5.9 编码 Agent / Starship
 

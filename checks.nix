@@ -99,6 +99,14 @@
       name = "removable-media-automount";
       ok = e490.services.udisks2.enable && homeDrinkto.services.udiskie.enable;
     }
+    {
+      name = "internal-data-disks";
+      ok =
+        e490.fileSystems ? "/mnt/Document"
+        && e490.fileSystems ? "/mnt/BigData"
+        && e490.fileSystems."/mnt/Document".fsType == "ntfs3"
+        && e490.fileSystems."/mnt/BigData".fsType == "ntfs3";
+    }
   ];
   failedEvalChecks = builtins.filter (c: !c.ok) evalChecks;
 in

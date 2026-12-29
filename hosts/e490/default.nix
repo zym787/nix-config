@@ -8,6 +8,7 @@
     ./hardware-configuration.nix
     ./graphics.nix
     ./printing.nix
+    ./storage.nix
     ../../modules/nixos/desktop
     ../../modules/nixos
   ];
