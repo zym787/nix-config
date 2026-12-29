@@ -688,7 +688,7 @@ Steam 下载/代理：
   `modules.gaming.steam.enable = false;`；如果只保留 Steam 但关闭专用 gamescope 会话，
   可在 `modules/nixos/gaming.nix` 关闭 `gamescopeSession.enable`。
 
-### 5.8 AppImage / Flatpak
+### 5.8 AppImage / Flatpak / 可移动介质
 
 对应模块：
 
@@ -754,6 +754,19 @@ flatpak run com.baidu.NetDisk
   `xdg-desktop-portal-gnome` + `xdg-desktop-portal-gtk`（`useNautilus = false`
   时文件选择器走 gtk）。
 - 不要把 Flathub 的安装写进 `environment.systemPackages`，两者是不同体系。
+
+可移动介质：
+
+```bash
+lsblk -f
+udisksctl mount -b /dev/sdX1
+udisksctl unmount -b /dev/sdX1
+sync
+```
+
+- 系统侧启用 `services.udisks2`，并支持 `ntfs3`、`exfat`、`vfat`；
+- 用户侧启用 Home Manager 的 `services.udiskie`，`tray = "never"`，插入 U 盘/内存卡后自动挂载到 `/run/media/drinkto/<label>`；
+- 内置硬盘 `Document` / `BigData` 当前没有配置开机挂载；如需开机挂载，使用 `fileSystems` 按 UUID 配置并加 `nofail`。
 
 ### 5.9 编码 Agent / Starship
 

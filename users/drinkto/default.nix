@@ -31,6 +31,12 @@
   programs.kitty.enable = true;
   programs.ghostty.enable = true;
 
+  # 插入 U 盘 / 内存卡自动挂载；不需要托盘图标。
+  services.udiskie = {
+    enable = true;
+    tray = "never";
+  };
+
   # 编码 agent：非敏感配置集中在 modules/home/agents/。
   programs.claude-code.enable = true;
   programs.codex.enable = true;

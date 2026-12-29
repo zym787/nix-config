@@ -9,6 +9,11 @@
   ];
 
   services.xserver.enable = true;
+
+  # 可移动介质：udisks2 提供 DBus 挂载接口，udiskie 在用户会话自动挂载。
+  services.udisks2.enable = true;
+  boot.supportedFilesystems = ["ntfs3" "exfat" "vfat"];
+
   environment.systemPackages = with pkgs; [
     firefox
     chromium

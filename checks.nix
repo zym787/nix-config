@@ -95,6 +95,10 @@
       name = "coding-agents-enabled";
       ok = homeDrinkto.programs.claude-code.enable && homeDrinkto.programs.codex.enable && homeDrinkto.programs.opencode.enable;
     }
+    {
+      name = "removable-media-automount";
+      ok = e490.services.udisks2.enable && homeDrinkto.services.udiskie.enable;
+    }
   ];
   failedEvalChecks = builtins.filter (c: !c.ok) evalChecks;
 in

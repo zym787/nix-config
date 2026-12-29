@@ -226,6 +226,22 @@ flatpak remotes --columns=name,url
 Flathub 应用数据在 `~/.var/app/<应用 ID>/`，桌面菜单由 Flatpak 自动生成；
 NixOS 不会更新 Flatpak 应用，需要单独 `flatpak update`。
 
+### 可移动介质
+
+系统启用 `services.udisks2` 和 NTFS/exFAT/VFAT 支持，用户级由 Home Manager
+`services.udiskie` 自动挂载插入的 U 盘或内存卡（不显示托盘图标），默认挂载在
+`/run/media/drinkto/<label>`。查看、手动挂载和卸载：
+
+```bash
+lsblk -f
+udisksctl mount -b /dev/sdX1
+udisksctl unmount -b /dev/sdX1
+sync
+```
+
+固定内置硬盘（如 E490 的 `Document` / `BigData`）如需开机挂载，使用 NixOS
+`fileSystems` 按 UUID 配置；不要和可移动介质的自动挂载混在一起。
+
 ## 游戏与独显
 
 硬件是双显卡：
