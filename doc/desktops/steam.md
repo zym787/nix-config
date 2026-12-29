@@ -1,6 +1,6 @@
 # Steam gamescope 会话
 
-Steam 会话是当前**默认启用**的第二个 DMS Greeter 会话，和 Niri 并列；它不是
+Steam 会话是当前**默认启用**的第二个 Noctalia Greeter 会话，和 Niri 并列；它不是
 完整桌面，而是 gamescope + Steam Big Picture。
 
 ## 当前配置
@@ -15,14 +15,14 @@ modules/nixos/gaming.nix
   env.MANGOHUD = "1"
 ```
 
-DMS Greeter 中显示为 **Steam**。默认会话仍是 Niri。要关闭整个 Steam 游戏组合，在
+Noctalia Greeter 中显示为 **Steam**。默认会话仍是 Niri。要关闭整个 Steam 游戏组合，在
 `hosts/e490/default.nix` 设置 `modules.gaming.steam.enable = false;`。
 
 ## 使用流程
 
 1. 先在 **Niri** 里打开 Steam，完成登录、Steam Play/Proton、下载、
    手柄和界面设置。
-2. 注销，DMS Greeter 选择 **Steam**。
+2. 注销，Noctalia Greeter 选择 **Steam**。
 3. 进入 Big Picture 后启动游戏。
 4. 游戏内按 `Shift_R+F12` 切换 MangoHud。
 5. 退出：Steam 按钮 → 电源 → **退出 Steam**。
@@ -80,4 +80,4 @@ journalctl --user -b | grep -i -E 'steam|gamescope'
 ```
 
 如果 Steam 会话不显示，重新 build/switch，并检查
-`/run/current-system/sw/share/wayland-sessions/steam.desktop` 和 DMS Greeter 会话菜单。
+`/run/current-system/sw/share/wayland-sessions/steam.desktop` 和 Noctalia Greeter 会话菜单。

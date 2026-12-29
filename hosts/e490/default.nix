@@ -1,5 +1,9 @@
 # 主机 e490 的入口：组合硬件、共享系统模块、用户和 Home Manager。
-{pkgs, ...}: {
+{
+  pkgs,
+  theme,
+  ...
+}: {
   networking.hostName = "e490";
   nix.settings.trusted-users = ["drinkto"];
 
@@ -39,6 +43,23 @@
     powerOnBoot = true;
     settings.General.Enable = "Source,Sink,Media,Socket";
   };
+  # Noctalia 的电池/电源面板依赖 UPower。
+  services.upower.enable = true;
+
+  # 默认登录界面：Noctalia Greeter（greetd）；DMS Greeter 保留为可选模块。
+  services.displayManager.noctalia-greeter = {
+    enable = true;
+    passwordlessSyncUsers = ["drinkto"];
+    cursorTheme = {
+      package = pkgs.adwaita-icon-theme;
+      name = theme.cursorName;
+    };
+    settings = {
+      cursor.size = theme.cursorSize;
+      keyboard.layout = "us";
+      session.default = "Niri";
+    };
+  };
 
   # 本机手动刷新固件元数据。
   systemd.services.fwupd-refresh.enable = false;
@@ -46,7 +67,8 @@
 
   # 仓库内的组合功能，各自的依赖和约束见 modules/nixos。
   modules = {
-    desktop.dms-greeter.enable = true;
+    # 旧的 DMS Greeter 保留为可选，与 Noctalia Greeter 互斥。
+    # 切回时启用 modules.desktop.dms-greeter.enable 并关闭上面的 Noctalia Greeter。
     desktop.niri.enable = true;
     gaming.steam.enable = true;
     input.fcitx5.enable = true;
@@ -58,7 +80,7 @@
     system.flatpak.enable = true;
   };
 
-  # DMS Greeter 从该用户目录同步 DMS 主题、壁纸和会话配置到登录界面。
+  # DMS Greeter 仅在切换回 modules.desktop.dms-greeter 时使用。
   programs.dms-greeter.configHome = "/home/drinkto";
 
   # 系统级 zsh；用户的 .zshrc/插件由 Home Manager 管理。

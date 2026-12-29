@@ -43,8 +43,8 @@ sudo nix-collect-garbage
 | 项目 | 值 |
 | :--- | :--- |
 | 系统通道 | `nixos-unstable`（清华 Git 镜像） |
-| 桌面环境 | Niri + DMS（Dux Shell）；GNOME/KDE/Hyprland 为可选 enable 开关 |
-| 显示管理 | DMS Greeter（greetd + dux-greeter，Niri compositor）；默认 Niri，另保留 Steam 游戏会话 |
+| 桌面环境 | Niri + Noctalia；DMS 保留为可选 Shell；GNOME/KDE/Hyprland 为可选 enable 开关 |
+| 显示管理 | Noctalia Greeter（greetd）；DMS Greeter 保留为可选；默认 Niri，另保留 Steam 游戏会话 |
 | 终端 | Ghostty + Kitty + zsh + oh-my-zsh + starship |
 | Agent 工具 | Codex CLI + Claude Code + OpenCode TUI/Desktop（配置在 `modules/home/agents/`） |
 | 音频 | PipeWire（PulseAudio 兼容层） |
@@ -61,17 +61,22 @@ sudo nix-collect-garbage
 
 ## 桌面会话
 
-默认登录 **Niri + DMS**；DMS Greeter 中另保留 **Steam** 游戏会话。
+默认登录 **Niri + Noctalia**；Noctalia Greeter 中另保留 **Steam** 游戏会话。
 GNOME、KDE、Hyprland 默认关闭，官方选项见[桌面配置总览](doc/desktops/README.md)。
-Niri 配置在 `modules/home/desktop/niri.nix`，DMS 通过 flake 的 `dms` input 与
-Home Manager 管理。登录界面由 flake 的 `dank-greeter` input 提供，模块在
-`modules/nixos/desktop/dms-greeter.nix`，从当前用户目录同步 DMS 主题和壁纸。
+Niri 配置在 `modules/home/desktop/niri.nix`，Noctalia 通过 Home Manager 官方
+`programs.noctalia` 管理（声明式配置生成 `~/.config/noctalia/config.toml`）。
+登录界面由 NixOS 官方 `services.displayManager.noctalia-greeter` 提供，默认会话为
+Niri，Noctalia 会自动把主题、壁纸和布局同步到登录界面。
+DMS 和 DMS Greeter 的 flake input、Home Manager 模块与系统模块仍保留，默认关闭：
+在用户入口把 `programs.noctalia.enable` 改为 `false`、启用
+`programs.dank-material-shell.enable`，并在主机入口交换 Noctalia Greeter 与
+`modules.desktop.dms-greeter.enable` 即可切回。两个 Shell 或两个 Greeter 不能同时启用。
 GNOME 扩展（AppIndicator、kimpanel）随 GNOME 默认关闭，仅在启用 GNOME 时生效。
 
 每套桌面的启用步骤、键位、配置位置和故障排查见：
 
 - [桌面配置总览](doc/desktops/README.md)
-- [Niri + DMS](doc/desktops/niri.md)
+- [Niri + Noctalia](doc/desktops/niri.md)
 - [GNOME](doc/desktops/gnome.md)
 - [KDE Plasma](doc/desktops/kde.md)
 - [Hyprland](doc/desktops/hyprland.md)
@@ -287,7 +292,7 @@ MESA_VK_DEVICE_SELECT=1002:699f gamemoderun mangohud %command%
 
 已启用 NixOS 自带的 **Steam gamescope 会话**：
 
-- DMS Greeter 登录界面会多一个 “Steam” 会话
+- Noctalia Greeter 登录界面会多一个 “Steam” 会话
 - 一键进入 gamescope + Steam Big Picture，适合专门玩游戏
 - 日常使用 Niri 会话，工作和游戏环境分离
 - 普通桌面里也可以按需使用 `gamescope`：
@@ -326,7 +331,7 @@ loginctl list-sessions
 loginctl terminate-session <session-id>
 ```
 
-然后回 DMS Greeter 选 Niri。如果不想保留专用会话，把
+然后回 Noctalia Greeter 选 Niri。如果不想保留专用会话，把
 `modules/nixos/gaming.nix` 的 `gamescopeSession.enable` 改为 `false`。
 
 专用会话更适合电视/手柄/Steam Deck 式体验；日常办公使用 Niri。

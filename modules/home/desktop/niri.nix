@@ -8,9 +8,77 @@
   ...
 }: let
   cfg = config.modules.home.desktop.niri;
+  dmsEnabled = config.programs.dank-material-shell.enable or false;
+  noctaliaEnabled = config.programs.noctalia.enable;
   dms = "${config.programs.dank-material-shell.package}/bin/dms";
+  noctalia =
+    if config.programs.noctalia.package != null
+    then lib.getExe config.programs.noctalia.package
+    else "noctalia";
   ghostty = "${pkgs.ghostty}/bin/ghostty";
   kitty = "${pkgs.kitty}/bin/kitty";
+
+  shellStartup =
+    lib.optionalString dmsEnabled ''
+      spawn-at-startup "${dms}" "run"
+    ''
+    + lib.optionalString (noctaliaEnabled && !config.programs.noctalia.systemd.enable) ''
+      spawn-at-startup "${noctalia}"
+    '';
+
+  shellBinds =
+    lib.optionalString dmsEnabled ''
+      Mod+D { spawn "${dms}" "ipc" "call" "spotlight" "toggle"; }
+      Mod+Space { spawn "${dms}" "ipc" "call" "spotlight" "toggle"; }
+      Mod+X { spawn "${dms}" "ipc" "call" "powermenu" "toggle"; }
+      Mod+N { spawn "${dms}" "ipc" "call" "notifications" "toggle"; }
+      Mod+Alt+V { spawn "${dms}" "ipc" "call" "clipboard" "toggle"; }
+      Super+Alt+L { spawn "${dms}" "ipc" "call" "lock" "lock"; }
+    ''
+    + lib.optionalString noctaliaEnabled ''
+      Mod+D { spawn "${noctalia}" "msg" "panel-toggle" "launcher"; }
+      Mod+Space { spawn "${noctalia}" "msg" "panel-toggle" "launcher"; }
+      Mod+S { spawn "${noctalia}" "msg" "panel-toggle" "control-center"; }
+      Mod+Shift+Comma { spawn "${noctalia}" "msg" "settings-toggle"; }
+      Mod+X { spawn "${noctalia}" "msg" "panel-toggle" "session"; }
+      Mod+N { spawn "${noctalia}" "msg" "panel-toggle" "control-center" "notifications"; }
+      Mod+Alt+V { spawn "${noctalia}" "msg" "panel-toggle" "clipboard"; }
+      Super+Alt+L { spawn "${noctalia}" "msg" "session" "lock"; }
+      Alt+Tab repeat=false { spawn "${noctalia}" "msg" "window-switcher" "hold"; }
+      Alt+Shift+Tab repeat=false { spawn "${noctalia}" "msg" "window-switcher" "hold" "reverse"; }
+    '';
+
+  noctaliaRules = lib.optionalString noctaliaEnabled ''
+    // Noctalia 设置窗口浮动显示。
+    window-rule {
+        match app-id="dev.noctalia.Noctalia"
+        open-floating true
+        default-column-width { fixed 1080; }
+        default-window-height { fixed 920; }
+    }
+
+    // 允许 Noctalia 通知操作和窗口激活。
+    debug {
+        honor-xdg-activation-with-invalid-serial
+    }
+  '';
+
+  audioBinds =
+    lib.optionalString noctaliaEnabled ''
+      XF86AudioRaiseVolume allow-when-locked=true { spawn "${noctalia}" "msg" "volume-up"; }
+      XF86AudioLowerVolume allow-when-locked=true { spawn "${noctalia}" "msg" "volume-down"; }
+      XF86AudioMute allow-when-locked=true { spawn "${noctalia}" "msg" "volume-mute"; }
+      XF86AudioMicMute allow-when-locked=true { spawn "${noctalia}" "msg" "mic-mute"; }
+      XF86MonBrightnessUp allow-when-locked=true { spawn "${noctalia}" "msg" "brightness-up"; }
+      XF86MonBrightnessDown allow-when-locked=true { spawn "${noctalia}" "msg" "brightness-down"; }
+    ''
+    + lib.optionalString (!noctaliaEnabled) ''
+      // 音量/亮度由 niri 直接调用系统工具
+      XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.1+" "-l" "1.0"; }
+      XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.1-"; }
+      XF86AudioMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+      XF86AudioMicMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+    '';
 in {
   options.modules.home.desktop.niri = {
     enable = lib.mkEnableOption "Niri user configuration";
@@ -22,12 +90,19 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
-    xdg.configFile."niri/config.kdl".text = ''
-      // Niri + DMS 配置。完整说明见 doc/desktops/niri.md。
-      spawn-at-startup "${dms}" "run"
+    assertions = [
+      {
+        assertion = !(dmsEnabled && noctaliaEnabled);
+        message = "programs.dank-material-shell 和 programs.noctalia 不能同时启用；请只保留一个桌面 Shell。";
+      }
+    ];
 
+    xdg.configFile."niri/config.kdl".text = ''
+      // Niri 配置。完整说明见 doc/desktops/niri.md。
+      ${shellStartup}
       prefer-no-csd
 
+      ${noctaliaRules}
       input {
           keyboard {
               xkb {
@@ -82,8 +157,8 @@ in {
           // 用户要求的默认快捷键
           Mod+Return { spawn "${ghostty}"; }
           Mod+Shift+Return { spawn "${kitty}"; }
-          Mod+D { spawn "${dms}" "ipc" "call" "spotlight" "toggle"; }
-          Mod+Space { spawn "${dms}" "ipc" "call" "spotlight" "toggle"; }
+
+          ${shellBinds}
 
           // 会话基础操作
           Mod+Q repeat=false { close-window; }
@@ -150,23 +225,13 @@ in {
           Mod+Ctrl+WheelScrollDown cooldown-ms=150 { move-column-to-workspace-down; }
           Mod+Ctrl+WheelScrollUp cooldown-ms=150 { move-column-to-workspace-up; }
 
-          // DMS 常用入口
-          Mod+X { spawn "${dms}" "ipc" "call" "powermenu" "toggle"; }
-          Mod+N { spawn "${dms}" "ipc" "call" "notifications" "toggle"; }
-          Mod+Alt+V { spawn "${dms}" "ipc" "call" "clipboard" "toggle"; }
-          Super+Alt+L { spawn "${dms}" "ipc" "call" "lock" "lock"; }
-
           // 截图与输入
           Print { screenshot; }
           Ctrl+Print { screenshot-screen; }
           Alt+Print { screenshot-window; }
           Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
 
-          // 音量/亮度由 niri 直接调用系统工具
-          XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.1+" "-l" "1.0"; }
-          XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.1-"; }
-          XF86AudioMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
-          XF86AudioMicMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+          ${audioBinds}
       }
     '';
   };

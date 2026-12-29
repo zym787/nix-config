@@ -15,7 +15,7 @@
     stateVersion = "25.05";
   };
 
-  # 用户层可选开关：默认保持当前 Niri + DMS 配置。
+  # 用户层可选开关：默认保持当前 Niri + Noctalia 配置。
   modules.home = {
     desktop.niri.enable = true;
 
@@ -42,9 +42,23 @@
   programs.codex.enable = true;
   programs.opencode.enable = true;
 
+  # 默认桌面 Shell：Noctalia；Niri/Hyprland 按此开关生成启动和键位。
+  programs.noctalia = {
+    enable = true;
+    settings = {
+      shell = {
+        # Niri 没有内置 Polkit 认证代理，交给 Noctalia。
+        polkit_agent = true;
+        # 主题/壁纸/字体变化时同步到 Noctalia Greeter。
+        greeter_sync.auto_sync = true;
+      };
+    };
+  };
+
+  # DMS 保留为可选替代：默认关闭；与 Noctalia 只能启用一个。
   # DMS 由 flake 的 dms input 提供，Niri/Hyprland 共用。
   programs.dank-material-shell = {
-    enable = true;
+    enable = false;
     enableSystemMonitoring = true;
     enableCalendarEvents = false;
   };

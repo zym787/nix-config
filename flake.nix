@@ -13,15 +13,17 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # DankMaterialShell 已改名为 Dux Shell，但 Nix 模块仍叫
-    # programs.dank-material-shell，CLI 仍是 dms。
-    # 固定 revision 的原因和移除条件见 doc/WORKAROUNDS.md WA-001。
+    # 可选 DMS：DankMaterialShell 已改名为 Dux Shell，但 Nix 模块仍叫
+    # programs.dank-material-shell，CLI 仍是 dms。默认使用 Noctalia，
+    # 本 input 保留用于切回 DMS。固定 revision 的原因和移除条件见
+    # doc/WORKAROUNDS.md WA-001。
     dms = {
       url = "git+https://github.com/duxlabs-dev/dux-shell?rev=5b54dafa61400c839cf62aad2baeff3cf7438bdd";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # DMS Greeter / dux-greeter：与 Niri + DMS 配套的 greetd 登录界面。
+    # 可选 DMS Greeter / dux-greeter：与可选 DMS 配套的 greetd 登录界面。
+    # 默认登录界面是 nixpkgs 中的 Noctalia Greeter。
     # 固定 revision 的原因和移除条件见 doc/WORKAROUNDS.md WA-007。
     dank-greeter = {
       url = "git+https://github.com/duxlabs-dev/dux-greeter?rev=ce1cd4a3574a953670a843cc2be93e3466b01700";

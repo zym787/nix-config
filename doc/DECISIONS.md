@@ -46,7 +46,7 @@
 ### D-006 至 D-009 保留简单的组装方式
 
 - **扩展**。当前用显式输出。第二台机器先写出真实差异，重复稳定后再提取公共函数。跨平台时再按系统生成工具和检查。
-- **登录管理**。DMS Greeter 的合成器用 Niri，可以启动其他用户桌面。它与 GDM、SDDM 互斥，版本配套和主题同步见[兼容记录](WORKAROUNDS.md)及[桌面手册](desktops/README.md)。
+- **登录管理**。默认使用 NixOS 官方 Noctalia Greeter（greetd），可以启动 Niri、Steam、GNOME、Plasma 等会话。DMS Greeter 保留为可选模块，两者与 GDM、SDDM 互斥；版本配套见[兼容记录](WORKAROUNDS.md)及[桌面手册](desktops/README.md)。
 - **编码工具**。使用官方 Home Manager 模块，包由 `llm-agents` 提供，可独立更新。代价是额外包集和缓存信任。若上游维护或缓存发生变化，复查是否回到 nixpkgs。
 - **检查入口**。[flake.nix](../flake.nix) 负责组装，[checks.nix](../checks.nix) 负责检查。检查目前针对 e490。新增设备后按用途新增验证，不要求所有主机都有图形会话。
 
@@ -55,3 +55,9 @@
 - **状态**：adopted
 - **决策**：系统级 Flathub 镜像由 `flatpak-flathub-cn.service` 维护，脚本不吞掉错误；Home Manager activation 不再联网修改用户 remote 或安装应用。用户级 remote 和百度网盘安装使用[维护手册](MAINTENANCE.md)中的显式命令。
 - **原因**：activation 联网安装会让 `nixos-rebuild switch` 在离线或失败时仍显示成功，实际应用却未安装；显式命令能直接暴露错误，也保持系统切换确定性。
+
+### D-011 默认切换到 Niri + Noctalia，保留 DMS 选项
+
+- **状态**：adopted
+- **决策**：用户默认 Shell 使用 Home Manager 官方 `programs.noctalia`，登录界面使用 NixOS 官方 `services.displayManager.noctalia-greeter`。DMS 与 DMS Greeter 的 flake 输入、模块和固定 revision 保留，但默认关闭；Niri/Hyprland 根据当前启用的 Shell 生成启动命令和键位，断言防止同时启用两个 Shell 或两个 Greeter。
+- **原因**：Noctalia 已是 nixpkgs 中的官方模块，和 Niri 原生配合；通过启用开关而不是删除旧配置，需要时可以切回 DMS，同时避免两个 Shell 争抢通知、锁屏和壁纸。

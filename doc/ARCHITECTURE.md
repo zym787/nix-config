@@ -18,7 +18,7 @@ flake.nix
 │                                      ├─ packages.nix
 │                                      ├─ modules/home/base 下的外观与 shell
 │                                      ├─ modules/home 下的可选功能清单
-│                                      └─ DMS 的 Home Manager 模块
+│                                      └─ Noctalia / 可选 DMS 的 Home Manager 模块
 └─ checks.x86_64-linux → checks.nix
 ```
 
@@ -48,7 +48,7 @@ flake.nix
 
 ## 修改后如何判断结果
 
-- [checks.nix](../checks.nix) 检查格式、静态问题、生成的 Niri 配置和 e490 预期值。检查要求默认会话实际存在，并核对两种入口的 Niri 配置。只有启用 Niri 时才校验 KDL。代理、编码工具以及每月保留 90 天代际的 `nix.gc` 策略都有明确检查。
+- [checks.nix](../checks.nix) 检查格式、静态问题、生成的 Niri 配置和 e490 预期值。检查要求默认会话实际存在，核对两种入口的 Niri/Shell 配置以及 Shell、Greeter 互斥；只有启用 Niri 时才校验 KDL。代理、编码工具以及每月保留 90 天代际的 `nix.gc` 策略都有明确检查。
 - [CI](../.github/workflows/flake_evaltests.yml) 运行 flake 检查，并单独求值独立 Home Manager 的激活包。完整系统构建在本地执行。
 - [升级手册](UPGRADE.md) 给出验证、切换和回滚步骤。系统与用户的 `stateVersion` 分别归主机和用户入口管理，当前均为 `25.05`，升级软件时保持原值。
 

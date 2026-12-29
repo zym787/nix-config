@@ -12,7 +12,7 @@
 | :--- | :--- |
 | 主机 | `e490`（Lenovo E490，i7-8565U，24G 内存） |
 | 用户 | `drinkto` |
-| 桌面 | Niri + DMS + DMS Greeter + Steam 会话；GNOME/KDE/Hyprland 通过 enable 开关启用 |
+| 桌面 | Niri + Noctalia + Noctalia Greeter + Steam 会话；DMS 保留为可选；GNOME/KDE/Hyprland 通过 enable 开关启用 |
 | 引导 | systemd-boot，启动菜单保留最近 10 项 |
 | 文件系统 | Btrfs：`root` / `home` / `nix` 子卷，zstd |
 | 蓝牙 | Realtek RTL8822BE，BlueZ + `bluetoothctl` |
@@ -75,7 +75,7 @@ nix eval --raw .#homeConfigurations.e490.activationPackage.drvPath
 
 - 评估 NixOS 系统输出；
 - `formatting`：alejandra 格式检查；
-- `eval-tests`：默认会话、DMS Greeter/greetd、代理默认、stateVersion、DMS、编码工具和 `gc-monthly-90d` 等配置不变量；
+- `eval-tests`：默认会话、Noctalia Greeter/greetd、Shell/Greeter 互斥、代理默认、stateVersion、编码工具和 `gc-monthly-90d` 等配置不变量；
 - 启用 Niri 用户配置时，`niri-config` 对生成文件运行 `niri validate`；
 - `statix` / `deadnix`：Nix 静态检查。
 
@@ -467,9 +467,9 @@ powerprofilesctl set balanced
 
 ### 5.6 Wayland / 触摸板 / 输入延迟
 
-当前实际会话是 **Niri Wayland**（`niri` + DMS），不是 X11。
+当前实际会话是 **Niri Wayland**（`niri` + Noctalia），不是 X11。
 `services.xserver.enable` 用于 XWayland/X11 兼容；Niri 通过 `xwayland-satellite`
-自动集成 XWayland，不需要手写 `DISPLAY`；DMS Greeter 本身运行在 Wayland 的 Niri 下。
+自动集成 XWayland，不需要手写 `DISPLAY`；Noctalia Greeter 使用自己的 Wayland compositor。
 
 输入法：
 
@@ -531,7 +531,7 @@ powerprofilesctl set balanced
 GNOME 扩展（仅启用 GNOME 时）：
 
 - 默认 Niri 会话不启用 `programs.gnome-shell.enable`，AppIndicator/kimpanel 不会安装或
-  启用；Niri/DMS 下输入法继续使用系统 fcitx5 Wayland 前端。
+  启用；Niri/Noctalia（以及可选 DMS）下输入法继续使用系统 fcitx5 Wayland 前端。
 - 可选 GNOME 由 `modules/home/desktop/gnome.nix` 的 `programs.gnome-shell.extensions`
   管理；需设置 `programs.gnome-shell.enable = true;`，启用步骤见 `doc/desktops/gnome.md`。
 - 扩展包使用 `pkgs.gnome51Extensions`（当前 GNOME Shell 51.1）；不要直接用
@@ -556,7 +556,9 @@ GNOME 扩展（仅启用 GNOME 时）：
 - 外部鼠标是 `MicLink AiMouse`（USB 无线），旧 KDE/KWin 日志曾出现
   `event processing lagging behind by 46ms`。先换鼠标/换 USB 口对比，
   排除无线接收器/硬件问题；Niri 下查 `journalctl --user-unit niri -b`，
-  DMS 相关查 `journalctl --user -b | grep -i -E 'dms|quickshell'`。
+  Noctalia 相关查 `journalctl --user -b | grep -i -E 'noctalia'` 和
+  `~/.cache/noctalia/noctalia.log`；切回 DMS 时查
+  `journalctl --user -b | grep -i -E 'dms|quickshell'`。
 - `rtw88_8822be` 有大量 PCIe AER correctable 错误（本次检查约 19035 条）。
   这是 Realtek Wi-Fi 网卡的 PCIe/ASPM 问题，可能造成日志刷屏和偶发卡顿。
   可测试内核参数：
@@ -567,8 +569,8 @@ GNOME 扩展（仅启用 GNOME 时）：
 
   代价是功耗可能略增；先确认问题是否与 Wi-Fi/PCIe 相关，再保留。
   如果错误持续且影响使用，检查网卡是否松动/更换网卡。
-- Niri/DMS 当前在 Intel UHD 620 上运行；若有卡顿，先看 Niri 日志是否提示
-  软件渲染/EGL 问题，并对比 DMS 与 bare Niri 的差异。
+- Niri/Noctalia 当前在 Intel UHD 620 上运行；若有卡顿，先看 Niri 日志是否提示
+  软件渲染/EGL 问题，并对比 Noctalia 与 bare Niri（或可选 DMS）的差异。
 - 屏幕是 1920x1080 @ 60Hz，缩放 1.25；如仍觉得卡，可临时试 1.0 缩放
   或关闭部分桌面特效，以区分是缩放/特效还是输入设备问题。
 
@@ -617,7 +619,7 @@ cat /sys/class/drm/card0/device/pp_power_profile_mode
 Steam/gamescope：
 
 - 已启用 NixOS 自带的专用 **Steam gamescope 会话**：
-  - DMS Greeter 登录界面多一个 “Steam” 会话；
+  - Noctalia Greeter 登录界面多一个 “Steam” 会话；
   - 进入后是 gamescope + Steam Big Picture；
   - 日常使用 Niri，工作和游戏环境分离。
 - 首次使用先在 Niri 里完成 Steam 登录、Steam Play/Proton、下载、
@@ -827,27 +829,36 @@ Starship：
 当前默认：
 
 ```text
-Niri + DMS（DMS Greeter 登录界面）
+Niri + Noctalia（Noctalia Greeter 登录界面）
 Steam（gamescope + Big Picture）
 ```
 
-GNOME、KDE、Hyprland 默认关闭，通过系统/用户层 enable 开关控制：
+DMS 和 DMS Greeter 保留为可选方案，默认关闭；GNOME、KDE、Hyprland 默认关闭，
+通过系统/用户层 enable 开关控制：
 
-- [桌面开关对照](desktops/README.md)列出主机入口中的官方选项和组合功能。
-- 用户入口 `users/drinkto/default.nix` 控制 Niri、Hyprland 和 GNOME 扩展。
+- [桌面开关对照](desktops/README.md)列出主机入口中的官方选项、组合功能和切回 DMS 的步骤。
+- 用户入口 `users/drinkto/default.nix` 控制 Niri、Noctalia/DMS、Hyprland 和 GNOME 扩展。
 - 系统模块：`modules/nixos/desktop/{default,niri,dms-greeter,libinput,audio,fonts}.nix`
 - 用户模块：`modules/home/desktop/{niri,gnome,hyprland}.nix`
 - 通用外观：`modules/home/base/appearance.nix`、`settings/theme.nix`
-- DMS：`users/drinkto/default.nix` 的 `programs.dank-material-shell`
-- DMS Greeter：`modules/nixos/desktop/dms-greeter.nix`（greetd + `programs.dms-greeter`，
-  compositor 为 Niri）；`hosts/e490/default.nix` 的 `programs.dms-greeter.configHome =
-  "/home/drinkto"` 在 greetd 启动前同步 DMS 主题、壁纸和设置。
+- Noctalia：`users/drinkto/default.nix` 的 `programs.noctalia`（Home Manager 官方模块），
+  配置写入 `~/.config/noctalia/config.toml`，状态/图形界面覆盖在
+  `~/.local/state/noctalia/settings.toml`。
+- Noctalia Greeter：`hosts/e490/default.nix` 的
+  `services.displayManager.noctalia-greeter`（NixOS 官方模块），默认会话 `Niri`，
+  `drinkto` 允许无密码同步外观；状态目录为 `/var/lib/noctalia-greeter/`。
+- DMS（可选）：`users/drinkto/default.nix` 的 `programs.dank-material-shell`；
+  DMS Greeter（可选）：`modules/nixos/desktop/dms-greeter.nix` 与
+  `programs.dms-greeter.configHome = "/home/drinkto"`。切换方法见桌面总览。
 
-检查显示管理器：
+检查显示管理器和 Shell：
 
 ```bash
 systemctl status greetd --no-pager
 journalctl -b -u greetd --no-pager
+pgrep -af noctalia
+noctalia config validate
+journalctl --user -b | grep -i -E 'niri|noctalia'
 ```
 
 切换步骤：
@@ -857,32 +868,33 @@ nix flake check --show-trace
 nixos-rebuild build --flake .#e490
 # 构建通过并经用户确认后再执行
 sudo nixos-rebuild switch --flake .#e490
-# 注销后在 DMS Greeter 会话菜单选择
+# 注销后在 Noctalia Greeter 会话菜单选择
 niri validate -c ~/.config/niri/config.kdl
 ```
 
-如果切换的是显示管理器（GDM ↔ DMS Greeter ↔ SDDM），`nixos-rebuild switch` 会跳过
-重启当前运行中的 `display-manager.service`（日志显示 `NOT restarting ... display-manager.service`）。
-切换后请重启系统，或从 TTY 执行 `sudo systemctl restart display-manager.service`；
+如果切换的是显示管理器（GDM ↔ Noctalia Greeter ↔ DMS Greeter ↔ SDDM），
+`nixos-rebuild switch` 会跳过重启当前运行中的 `display-manager.service`
+（日志显示 `NOT restarting ... display-manager.service`）。切换后请重启系统，
+或从 TTY 执行 `sudo systemctl restart display-manager.service`；
 否则可能在注销后停在 TTY1 控制台而没有新的登录界面。
 
 详细文档：
 
 - [桌面配置总览](desktops/README.md)
-- [Niri + DMS](desktops/niri.md)
+- [Niri + Noctalia](desktops/niri.md)
 - [GNOME](desktops/gnome.md)
 - [KDE](desktops/kde.md)
 - [Hyprland](desktops/hyprland.md)
 - [Steam](desktops/steam.md)
 
-不要在运行时同时启动多个 compositor；切换桌面统一走注销/DMS Greeter。
+不要在运行时同时启动多个 compositor；切换桌面统一走注销/登录界面。
 
 ---
 
 ## 6. 之前问题的共性经验
 
 1. **先区分“声明式配置”和“应用运行态”**  
-   NixOS 管包/服务/权限；Clash Verge、Niri/DMS、CUPS 的 GUI 状态在用户目录，
+   NixOS 管包/服务/权限；Clash Verge、Niri/Noctalia、CUPS 的 GUI 状态在用户目录，
    改了生成文件不等于持久化。要找应用的源配置（`verge.yaml`、`dns_config.yaml`）。
 
 2. **不要只看一个症状**  

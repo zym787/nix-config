@@ -23,7 +23,7 @@ nix build .#homeConfigurations.e490.activationPackage --no-link
    ```
    若工作区已有他人改动，先确认文件归属并保留，不清理或覆盖。
 2. 查看 `doc/WORKAROUNDS.md` 中当前 workaround 是否满足移除条件。
-3. 阅读 NixOS / Home Manager / Niri / DMS 的升级说明（至少检查 breaking changes）。
+3. 阅读 NixOS / Home Manager / Niri / Noctalia（以及可选 DMS）的升级说明（至少检查 breaking changes）。
 4. 先跑基线：
    ```bash
    nix flake check --show-trace
@@ -37,10 +37,10 @@ nix build .#homeConfigurations.e490.activationPackage --no-link
 
 | 目标 | 单次命令 | 应复查 |
 | --- | --- | --- |
-| 系统包与 Niri、GNOME | `nix flake update nixpkgs` | 模块弃用、包例外、桌面扩展 |
+| 系统包与 Niri、Noctalia、Noctalia Greeter、GNOME | `nix flake update nixpkgs` | 模块弃用、包例外、桌面扩展、Noctalia 配置兼容性 |
 | Home Manager | `nix flake update home-manager` | 共用的 nixpkgs、选项重命名、用户激活 |
-| DMS | `nix flake update dms` | 先核对上游再修改固定 rev，见 WA-001 |
-| 登录界面 | `nix flake update dank-greeter` | 同上，另核对与 DMS 的兼容性，见 WA-007 |
+| DMS（可选） | `nix flake update dms` | 先核对上游再修改固定 rev，见 WA-001 |
+| DMS Greeter（可选） | `nix flake update dank-greeter` | 同上，另核对与 DMS 的兼容性，见 WA-007 |
 | 编码工具 | `nix flake update llm-agents` | 独立版本与缓存，和系统包分轮验证 |
 
 检查 `git diff -- flake.lock` 确认更新范围，留意传递依赖。每轮验证成功再继续。
@@ -56,7 +56,7 @@ nix store diff-closures "$nix_baseline" result
 
 - NixOS 版本/模块弃用警告；
 - Home Manager 选项重命名；
-- Niri/DMS 配置语法与包版本；
+- Niri/Noctalia 配置语法与包版本（可选 DMS 也要复查）；
 - `doc/WORKAROUNDS.md` 中的固定 rev/覆盖是否仍需要；
 - 代理模块的 Clash/dae/v2ray/sing-box 选项是否仍兼容。
 
@@ -68,7 +68,7 @@ nix store diff-closures "$nix_baseline" result
 sudo nixos-rebuild switch --flake .#e490
 ```
 
-> **切换显示管理器时**：如果本次修改更换了 DM（例如 GDM ↔ DMS Greeter ↔ SDDM），
+> **切换显示管理器时**：如果本次修改更换了 DM（例如 GDM ↔ Noctalia Greeter ↔ DMS Greeter ↔ SDDM），
 > `nixos-rebuild switch` 会记录 `NOT restarting ... display-manager.service`，
 > 旧 DM 会话可能仍占用 VT/DRM；新服务虽然被启动，但 greeter 可能失败，注销后会停在
 > TTY1 控制台（例如最后一行是 `Started Power Profiles daemon`）。切换 DM 后请直接
@@ -82,10 +82,12 @@ sudo nixos-rebuild switch --flake .#e490
 systemctl status display-manager --no-pager
 systemctl status greetd --no-pager
 
-# Niri / DMS
+# Niri / Noctalia
 niri validate -c ~/.config/niri/config.kdl
+noctalia config validate
 journalctl --user-unit=niri -b
-pgrep -af dms
+pgrep -af noctalia
+# 可选 DMS：pgrep -af dms
 
 # 输入法与代理
 fcitx5-remote
@@ -117,7 +119,7 @@ Niri 配置和 Home Manager 文件由 `home-manager.backupFileExtension = "hm-ba
 - 查看并清理旧 workaround；
 - 检查 `nix flake check` 和 `nixos-rebuild build`；
 - 检查 `nix.gc` 自动清理是否保留足够回滚代际（当前每月清理 90 天前代际）；
-- 将 `dms`、`dank-greeter` 等 input 和 nixpkgs 中桌面组件的版本变更记录到 `doc/WORKAROUNDS.md` 或升级提交说明中；
+- 将可选的 `dms`、`dank-greeter` input 和 nixpkgs 中 Noctalia/Noctalia Greeter 等桌面组件的版本变更记录到 `doc/WORKAROUNDS.md` 或升级提交说明中；
 - 编码 agent 包由 `llm-agents` input 提供，更新时只执行 `nix flake update llm-agents`，
   并与 nixpkgs 更新分开验证；
 - 新增主机/用户前先确认 `hosts/` 与 `users/` 的边界，避免把主机专属配置写进公共模块。

@@ -1,13 +1,13 @@
 # GNOME（可选）
 
-GNOME 当前**默认关闭**。默认桌面是 Niri + DMS；默认显示管理器是 DMS Greeter
-（greetd + dux-greeter），`defaultSession` 指向 Niri。GNOME 的系统开关、Home
+GNOME 当前**默认关闭**。默认桌面是 Niri + Noctalia；默认显示管理器是 Noctalia Greeter
+（greetd + noctalia-greeter），`defaultSession` 指向 Niri。GNOME 的系统开关、Home
 Manager 外观/扩展配置都作为可选模块保留，需要时手动启用并 build。
 
 ## 当前状态
 
-- 桌面：Niri + DMS（默认）
-- 显示管理器：DMS Greeter（greetd + dux-greeter）
+- 桌面：Niri + Noctalia（默认；DMS 保留为可选 Shell）
+- 显示管理器：Noctalia Greeter（greetd + noctalia-greeter；DMS Greeter 可选）
 - 默认会话：Niri（`services.displayManager.defaultSession = "niri"`）
 - GNOME 系统模块默认关闭（`services.desktopManager.gnome.enable`，默认 `false`）；
 - GNOME 用户扩展模块默认关闭（`programs.gnome-shell.enable`，默认 `false`）；
@@ -16,7 +16,7 @@ Manager 外观/扩展配置都作为可选模块保留，需要时手动启用�
 
 ## 启用 GNOME
 
-> 系统模块禁止同时启用 GNOME 和 Niri 会话。关闭 Niri 会话后仍可保留 DMS Greeter。
+> 系统模块禁止同时启用 GNOME 和 Niri 会话。关闭 Niri 会话后仍可保留 Noctalia Greeter。
 
 编辑 `hosts/e490/default.nix`：
 
@@ -29,20 +29,21 @@ Manager 外观/扩展配置都作为可选模块保留，需要时手动启用�
    ```nix
    services.displayManager.defaultSession = "gnome";
    ```
-3. 保持 `modules.desktop.dms-greeter.enable = true`；DMS Greeter 可以启动 GNOME 会话。
-   如果确实要改用 GNOME 官方 GDM，关闭 DMS Greeter 后启用官方选项：
+3. 保持 `services.displayManager.noctalia-greeter.enable = true`；Noctalia Greeter
+   可以启动 GNOME 会话。如果确实要改用 GNOME 官方 GDM，关闭 Noctalia Greeter
+   （若启用了可选的 DMS Greeter 也一并关闭）后启用官方选项：
    ```nix
-   modules.desktop.dms-greeter.enable = false;
+   services.displayManager.noctalia-greeter.enable = false;
    services.displayManager.gdm.enable = true;
    ```
-   两者互斥，不能同时启用。
+   两个显示管理器互斥，不能同时启用。
 
 编辑 `users/drinkto/default.nix`：
 
-1. 关闭 Niri 用户配置、按需关闭 DMS：
+1. 关闭 Niri 用户配置和 Noctalia：
    ```nix
    modules.home.desktop.niri.enable = false;
-   programs.dank-material-shell.enable = false; # 如果不再需要 DMS
+   programs.noctalia.enable = false;
    ```
 2. 启用 GNOME 扩展模块：
    ```nix
@@ -55,15 +56,16 @@ Manager 外观/扩展配置都作为可选模块保留，需要时手动启用�
    # 仅在构建成功且用户确认后执行切换
    sudo nixos-rebuild switch --flake .#e490
    ```
-4. 注销，在 DMS Greeter 选择 **GNOME**。
+4. 注销，在 Noctalia Greeter 选择 **GNOME**。
 
 ## 设计说明
 
-- 默认显示管理器是 **DMS Greeter**（greetd + dux-greeter），以 Niri 作为 greeter
-  compositor；它可以从会话菜单启动 GNOME，不要求登录界面本身是 GNOME Shell；
+- 默认显示管理器是 **Noctalia Greeter**（greetd + noctalia-greeter），使用自己的
+  Wayland compositor；它可以从会话菜单启动 GNOME，不要求登录界面本身是 GNOME Shell；
+  DMS Greeter 作为可选模块保留，默认关闭；
 - 如果切换到 **GDM**（`services.displayManager.gdm.enable = true`），登录界面由
   GNOME Shell 提供，GDM 和 GNOME 会话都使用 Wayland；此时必须关闭
-  `modules.desktop.dms-greeter.enable`；
+  `services.displayManager.noctalia-greeter.enable`（以及可选的 DMS Greeter）；
 - `services.xserver.enable = true` 仍然保留，用于 XWayland 和 X11 兼容应用；
 - GNOME 的 XDG Portal、GNOME Keyring、GNOME Settings Daemon 由 NixOS
   模块自动安装；
@@ -195,12 +197,13 @@ GNOME 顶栏默认不显示系统托盘/后台应用图标。启用 GNOME 时通
 
 ## 关闭 GNOME / 切回 Niri
 
-1. 注销，DMS Greeter 选择 Steam 或按 `Ctrl+Alt+F2` 进 TTY；
+1. 注销，Noctalia Greeter 选择 Steam 或按 `Ctrl+Alt+F2` 进 TTY；
 2. 在 `hosts/e490/default.nix` 关闭 `services.desktopManager.gnome.enable`，
    启用 `modules.desktop.niri.enable = true`；
 3. 把 `defaultSession` 改为 `"niri"`；
 4. 在 `users/drinkto/default.nix` 关闭 `programs.gnome-shell.enable`，
-   启用 `modules.home.desktop.niri.enable = true` 并恢复 DMS；
+   启用 `modules.home.desktop.niri.enable = true` 并恢复
+   `programs.noctalia.enable = true`（若改用 DMS 则只启用 DMS）；
 5. 重新 build/switch。
 
 GNOME 用户数据不会自动删除。
@@ -214,14 +217,14 @@ GNOME 用户数据不会自动删除。
 ```bash
 journalctl -b -u greetd --no-pager
 journalctl -b -u display-manager --no-pager
-journalctl --user -b | grep -i -E 'gnome|greetd|dms-greeter|portal'
+journalctl --user -b | grep -i -E 'gnome|greetd|noctalia-greeter|portal'
 ```
 
 如果改用了 GDM，则改为查看 `journalctl -b -u gdm --no-pager`。
 
 ### 无法登录时
 
-在 DMS Greeter 选择 **Steam**（如果只是想进入可用会话），或按 `Ctrl+Alt+F2`
+在 Noctalia Greeter 选择 **Steam**（如果只是想进入可用会话），或按 `Ctrl+Alt+F2`
 进入 TTY 修复；也可以切回 Niri（见 Niri 文档）。
 
 ### 文件选择器/截图异常

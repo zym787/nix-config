@@ -55,8 +55,17 @@
         && (builtins.elem session ["hyprland" "hyprland-uwsm"] -> hyprland);
     }
     {
-      name = "desktop-has-dms";
-      ok = (niri || hyprland) -> homeDrinkto.programs.dank-material-shell.enable;
+      name = "desktop-has-shell";
+      ok =
+        !(niri || hyprland)
+        || (homeDrinkto.programs.noctalia.enable != homeDrinkto.programs.dank-material-shell.enable);
+    }
+    {
+      name = "standalone-home-matches-shell";
+      ok =
+        standalone.programs.noctalia.enable
+        == homeDrinkto.programs.noctalia.enable
+        && standalone.programs.dank-material-shell.enable == homeDrinkto.programs.dank-material-shell.enable;
     }
     {
       name = "gc-monthly-90d";
@@ -71,9 +80,25 @@
       ok =
         e490.services.displayManager.gdm.enable
         || e490.services.displayManager.sddm.enable
+        || (e490.services.displayManager.noctalia-greeter.enable
+          && e490.services.greetd.enable)
         || (e490.programs.dms-greeter.enable
           && e490.services.greetd.enable
           && e490.programs.dms-greeter.compositor.name == "niri");
+    }
+    {
+      name = "greeter-selection";
+      ok =
+        !(e490.services.displayManager.noctalia-greeter.enable
+          && e490.programs.dms-greeter.enable);
+    }
+    {
+      name = "noctalia-greeter-config";
+      ok =
+        !e490.services.displayManager.noctalia-greeter.enable
+        || (e490.services.displayManager.noctalia-greeter.settings.session.default
+          == "Niri"
+          && e490.services.displayManager.noctalia-greeter.passwordlessSyncUsers == ["drinkto"]);
     }
     {
       name = "system-stateVersion";

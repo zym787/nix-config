@@ -1,6 +1,6 @@
-# DMS Greeter（dux-greeter）：与 Niri + DMS 配套的 greetd 登录界面。
-# 负责启用 greetd 并以 Niri 作为 greeter compositor；用户主题同步路径
-# 由主机入口的 programs.dms-greeter.configHome 提供。
+# DMS Greeter（dux-greeter）：保留为可选的 greetd 登录界面。
+# 默认登录界面是 services.displayManager.noctalia-greeter；切回本模块时
+# 由主机入口的 programs.dms-greeter.configHome 提供用户主题同步路径。
 {
   config,
   lib,
@@ -28,6 +28,10 @@ in {
       {
         assertion = !(config.services.displayManager.sddm.enable or false);
         message = "modules.desktop.dms-greeter 与 SDDM 不能同时启用。";
+      }
+      {
+        assertion = !(config.services.displayManager.noctalia-greeter.enable or false);
+        message = "modules.desktop.dms-greeter 与 Noctalia Greeter 不能同时启用。";
       }
     ];
   };

@@ -1,32 +1,35 @@
-# Niri + DMS
+# Niri + Noctalia
 
-Niri 是**当前默认桌面**，使用 **Niri + DankMaterialShell（DMS，Dux Shell）**。
-登录界面使用与 Niri + DMS 配套的 **DMS Greeter**（`greetd` + `dux-greeter`），
-登录界面选择 **Niri** 即可进入；Steam 是第二个常驻游戏会话。DMS 的 Nix 模块名
-仍叫 `programs.dank-material-shell`，命令行是 `dms`。
+Niri 是**当前默认桌面**，使用 **Noctalia** 作为桌面 Shell（面板、启动器、通知、
+控制中心、锁屏、剪贴板和壁纸）。登录界面使用与 Niri + Noctalia 配套的
+**Noctalia Greeter**（`greetd` + `noctalia-greeter`），登录界面选择 **Niri** 即可进入；
+Steam 是第二个常驻游戏会话。
+
+DMS（Dux Shell）和 DMS Greeter 仍保留在仓库中，默认关闭，作为可选的替代方案。
 
 ## 当前状态
 
 - 桌面：Niri（Wayland 可滚动平铺窗口管理器）
-- 桌面 Shell：DMS，由 Niri 的 `spawn-at-startup` 启动
-- 显示管理器：DMS Greeter（greetd + dux-greeter，使用 Niri 作为 greeter compositor）
+- 桌面 Shell：Noctalia，由 Niri 的 `spawn-at-startup` 启动
+- 显示管理器：Noctalia Greeter（`services.displayManager.noctalia-greeter`）
 - 默认会话目标：
   ```nix
   services.displayManager.defaultSession = "niri";
   ```
-  `defaultSession` 供 NixOS 自动登录/会话校验使用；DMS Greeter 会记住上次选择的
-  会话，首次登录时选择 Niri 即可。
+  `defaultSession` 供 NixOS 自动登录/会话校验使用；Noctalia Greeter 的默认会话
+  也在 `hosts/e490/default.nix` 设为 `Niri`，并会记住上次选择。
 - 系统开关在 `hosts/e490/default.nix`：
   ```nix
-  modules.desktop.dms-greeter.enable = true;
+  services.displayManager.noctalia-greeter.enable = true;
   modules.desktop.niri.enable = true;
   ```
-  对应实现：`modules/nixos/desktop/niri.nix`、`modules/nixos/desktop/dms-greeter.nix`。
-  DMS Greeter 从 `programs.dms-greeter.configHome = "/home/drinkto";` 同步 DMS
-  主题、壁纸和设置到 `/var/lib/dms-greeter`。
+  Niri 系统会话实现：`modules/nixos/desktop/niri.nix`；Noctalia Greeter 直接使用
+  NixOS 官方选项，配置了键盘布局 `us`、光标主题和 `passwordlessSyncUsers = ["drinkto"]`。
 - 用户开关在 `users/drinkto/default.nix`：
   `modules.home.desktop.niri.enable = true;`
-  以及 `programs.dank-material-shell.enable = true;`。
+  以及 `programs.noctalia.enable = true;`。
+  Noctalia 的 Polkit 认证代理和 Greeter 自动同步（`shell.greeter_sync.auto_sync`）
+  也在该入口声明。
 - Niri KDL 配置源：`modules/home/desktop/niri.nix` → Home Manager 生成
   `~/.config/niri/config.kdl`。
 
@@ -34,21 +37,25 @@ Niri 是**当前默认桌面**，使用 **Niri + DankMaterialShell（DMS，Dux S
 
 ```text
 hosts/e490/drinkto.nix              内屏输出和缩放
-modules/home/desktop/niri.nix       Niri KDL 配置、DMS 启动、键位
+modules/home/desktop/niri.nix       Niri KDL 配置、Noctalia/DMS 启动和键位
 ~/.config/niri/config.kdl           Home Manager 生成的实际配置
-~/.config/dms/settings.json         DMS 用户配置（DMS 模块管理）
-modules/nixos/desktop/{niri,dms-greeter}.nix Niri / DMS Greeter / XWayland 系统开关
-users/drinkto/default.nix           DMS/Niri imports 和模块开关
+~/.config/noctalia/config.toml      Noctalia 声明式配置（Home Manager 管理）
+modules/nixos/desktop/{niri,dms-greeter}.nix Niri 系统开关 / 可选 DMS Greeter
+hosts/e490/default.nix              Noctalia Greeter 和 UPower 配置
+users/drinkto/default.nix           Noctalia/DMS/Niri 模块开关
 modules/home/base/appearance.nix    通用 GTK/光标外观（theme.nix）
 ```
 
-DMS 由 Niri 的 `spawn-at-startup` 启动，没有单独的 DMS systemd 服务。
+Noctalia 由 Niri 的 `spawn-at-startup` 启动，没有单独的 systemd 用户服务。
 Niri 25.08+ 会自动集成 `PATH` 中的 `xwayland-satellite`，所以配置里不需要
 手写 `DISPLAY` 或手动启动 XWayland；Steam 和旧 X11 应用会按需启动它。
 
 `programs.niri.useNautilus = false` 表示不安装 Nautilus，文件选择器走
 `xdg-desktop-portal-gtk`；Niri 模块同时提供 `xdg-desktop-portal-gnome` 用于
 屏幕录制等集成。
+
+Noctalia Greeter 需要 `accountsservice` 和 Polkit 来显示头像及处理权限，相关服务
+由 NixOS 模块和 Niri 提供；UPower 在主机入口启用，供 Noctalia 的电池/电源面板使用。
 
 ## 构建与登录
 
@@ -58,13 +65,16 @@ nixos-rebuild build --flake .#e490
 sudo nixos-rebuild switch --flake .#e490
 ```
 
-切换后注销/重启，在 DMS Greeter 选择 **Niri**（首次或缓存清空后；greeter
-会记住上次会话）。默认会话配置已经是 Niri，正常登录即可。
+首次从 DMS Greeter 切换过来时，`nixos-rebuild switch` 不会自动重启
+`display-manager.service`；建议重启系统（或从 TTY 执行
+`sudo systemctl restart display-manager.service`）。重启后在 Noctalia Greeter
+登录 **Niri**。
 
-验证 Niri 配置（配置有误时构建后先检查）：
+验证 Niri 配置和 Noctalia 配置：
 
 ```bash
 niri validate -c ~/.config/niri/config.kdl
+noctalia config validate
 ```
 
 ## Niri 的核心概念
@@ -80,20 +90,27 @@ Niri 是**可滚动平铺窗口管理器**：
 
 ## 默认快捷键
 
-这些键位来自 `modules/home/desktop/niri.nix`。
+这些键位来自 `modules/home/desktop/niri.nix`。当前默认启用 Noctalia；切回 DMS 时，
+启动器和电源/通知/剪贴板/锁屏键位会自动改用 DMS 的 IPC。
 
-### 启动与 DMS
+### 启动与 Noctalia
 
 | 快捷键 | 行动 |
 | :--- | :--- |
 | `Win+Enter` | Ghostty |
 | `Win+Shift+Enter` | Kitty |
-| `Win+D` | DMS 启动器 |
-| `Win+Space` | DMS 启动器备用 |
-| `Win+X` | DMS 电源菜单 |
-| `Win+N` | DMS 通知中心 |
-| `Win+Alt+V` | DMS 剪贴板 |
-| `Super+Alt+L` | DMS 锁屏 |
+| `Win+D` | Noctalia 启动器 |
+| `Win+Space` | Noctalia 启动器备用 |
+| `Win+S` | Noctalia 控制中心 |
+| `Win+Shift+Comma` | Noctalia 设置 |
+| `Win+X` | Noctalia 电源/会话菜单 |
+| `Win+N` | Noctalia 通知中心 |
+| `Win+Alt+V` | Noctalia 剪贴板 |
+| `Super+Alt+L` | Noctalia 锁屏 |
+| `Alt+Tab` / `Alt+Shift+Tab` | Noctalia 窗口切换器 |
+
+音量、麦克风静音和亮度快捷键由 Noctalia IPC 处理（带 OSD）；未启用 Noctalia 时
+回退到 Niri 直接调用 `wpctl`。
 
 ### 窗口与列
 
@@ -136,18 +153,61 @@ Niri 是**可滚动平铺窗口管理器**：
 | `Win+Escape` | 暂停/恢复 Niri 快捷键 |
 | `Win+Shift+E` | 退出 Niri（确认） |
 
-## DMS
+## Noctalia
 
-DMS 提供：
+Noctalia 提供：
 
-- 启动器
-- 通知中心
-- 控制中心
-- 电源/锁屏
-- 剪贴板
-- 系统监控
+- 顶栏和系统托盘
+- 启动器、控制中心
+- 通知中心、Do Not Disturb
+- 电源/会话菜单、锁屏
+- 剪贴板历史
+- 壁纸、主题和设置窗口
+- 音量/亮度 OSD、Polkit 认证代理
 
-检查 DMS：
+检查 Noctalia：
+
+```bash
+pgrep -af noctalia
+noctalia msg panel-toggle launcher
+noctalia config validate
+journalctl --user -b | grep -i -E 'niri|noctalia'
+tail -n 50 ~/.cache/noctalia/noctalia.log
+```
+
+如果 Noctalia 没启动，先在终端运行：
+
+```bash
+noctalia
+```
+
+能启动说明包正常，再检查 Niri 的 `spawn-at-startup` 和会话环境。
+
+Noctalia 的一些设置会被图形界面写入 `~/.local/state/noctalia/settings.toml`；
+该文件优先级高于 Home Manager 生成的 `~/.config/noctalia/config.toml`。要恢复
+声明式配置，检查并移除冲突的 state 设置后重启 Noctalia。
+
+### 保留 DMS 选项
+
+DMS 和 DMS Greeter 默认关闭，但 flake 输入、Home Manager 模块和
+`modules/nixos/desktop/dms-greeter.nix` 仍然保留。需要切回 DMS 时：
+
+1. 在 `users/drinkto/default.nix` 交换两个 Shell 开关：
+   ```nix
+   programs.noctalia.enable = false;
+   programs.dank-material-shell.enable = true;
+   ```
+2. 在 `hosts/e490/default.nix` 关闭 Noctalia Greeter 并启用 DMS Greeter：
+   ```nix
+   services.displayManager.noctalia-greeter.enable = false;
+   modules.desktop.dms-greeter.enable = true;
+   ```
+3. 重新执行 `nix flake check`、build，确认后 switch。
+
+Noctalia 与 DMS 只能启用一个；Noctalia Greeter 与 DMS Greeter 也只能启用一个。
+Niri/Hyprland 配置会根据当前启用的 Shell 自动生成启动命令和快捷键。
+
+DMS 检查：
 
 ```bash
 pgrep -af dms
@@ -155,13 +215,9 @@ dms ipc call spotlight toggle
 journalctl --user -b | grep -i -E 'niri|dms|quickshell'
 ```
 
-如果 DMS 没启动，先在终端运行：
-
-```bash
-dms run
-```
-
-能启动说明包正常，再检查 Niri 的 `spawn-at-startup` 和会话环境。
+DMS 由 `inputs.dms.homeModules.dank-material-shell` 和 `programs.dank-material-shell`
+管理；DMS Greeter 使用 `inputs.dank-greeter` 和 `modules/nixos/desktop/dms-greeter.nix`。
+固定 revision 的原因和复查条件见[兼容记录](../WORKAROUNDS.md) WA-001、WA-007。
 
 ## 修改 Niri 配置
 
@@ -218,14 +274,14 @@ input {
 ## 关闭或切换 Niri
 
 1. 注销；
-2. 在 DMS Greeter 选择目标会话，或按 `Ctrl+Alt+F2` 进 TTY 修改配置；
+2. 在 Noctalia Greeter 选择目标会话，或按 `Ctrl+Alt+F2` 进 TTY 修改配置；
 3. 在 `hosts/e490/default.nix` 设置 `modules.desktop.niri.enable = false;`，
    按[桌面开关对照](README.md)选择目标会话。
 4. 在 `users/drinkto/default.nix` 设置 `modules.home.desktop.niri.enable = false;`
-   （以及目标桌面的用户模块开关 / DMS 开关）；
+   （以及目标桌面的用户模块开关 / Noctalia 或 DMS 开关）；
 5. 设置 `services.displayManager.defaultSession`，重新 `nix flake check`、build/switch。
 
-Niri/DMS 的用户数据不会自动删除。Niri 与 GNOME/KDE/Hyprland 不要同时作为
+Niri/Noctalia 的用户数据不会自动删除。Niri 与 GNOME/KDE/Hyprland 不要同时作为
 默认会话；一次只运行一个 compositor，注销后再切换。
 
 ## 故障排查
@@ -255,10 +311,8 @@ loginctl list-sessions
 
 常见原因是 `nixos-rebuild switch` 更换 DM 时不会重启运行中的
 `display-manager.service`（日志会出现 `NOT restarting ... display-manager.service`），
-旧 GDM/Niri 会话仍占用 VT/DRM，新的 `greetd`/DMS Greeter 启动失败。此时旧会话的
-Niri 注销流程通常已经执行（可看到 `niri: quitting as requested`），问题不在 DMS
-注销事件传递。处理方式：重启系统，或从 TTY 执行
-`sudo systemctl restart display-manager.service` 后重新登录。
+旧 GDM/会话仍占用 VT/DRM，新的 greetd/Noctalia Greeter 启动失败。处理方式：重启系统，
+或从 TTY 执行 `sudo systemctl restart display-manager.service` 后重新登录。
 
 ### X11 应用无法启动
 
@@ -273,30 +327,33 @@ journalctl --user-unit=niri -b | grep -i -E 'X11|xwayland'
 ### `Win+D` 没反应
 
 ```bash
-pgrep -af dms
-dms ipc call spotlight toggle
+pgrep -af noctalia
+noctalia msg panel-toggle launcher
 ```
 
-如果第二条命令能打开启动器，检查 Niri 配置是否被覆盖。
+如果第二条命令能打开启动器，检查 Niri 配置是否被覆盖。若当前启用的是 DMS，
+则用 `pgrep -af dms` 和 `dms ipc call spotlight toggle` 排查。
 
-### DMS 依赖
+### Noctalia 依赖
 
-Niri 的 `spawn-at-startup` 使用 DMS 包路径；如果未导入
-`inputs.dms.homeModules.dank-material-shell` 或未启用
-`programs.dank-material-shell.enable`，Niri 配置会引用不到 DMS，构建或
-启动会失败。DMS 输入固定在 flake 的 `dms` rev，升级时手动更新并验证。
+Niri 的 `spawn-at-startup` 使用 Noctalia 包路径；需要启用
+`users/drinkto/default.nix` 中的 `programs.noctalia.enable`（Home Manager 官方模块）。
+如果两个 Shell 同时启用，Niri/Hyprland 模块的断言会阻止构建。
 
-### DMS Greeter 登录界面
+### Noctalia Greeter 登录界面
 
-DMS Greeter 的系统开关是 `modules.desktop.dms-greeter.enable`，对应
-`modules/nixos/desktop/dms-greeter.nix`；它启用 `greetd`、
-`programs.dms-greeter` 并把 greeter compositor 设为 Niri。检查状态：
+默认登录界面由 `hosts/e490/default.nix` 的
+`services.displayManager.noctalia-greeter` 配置；它启用 `greetd`、Polkit 和
+AccountsService，并将 greeter 默认会话设为 `Niri`。检查状态：
 
 ```bash
 systemctl status greetd --no-pager
 journalctl -b -u greetd --no-pager
+ls -l /var/lib/noctalia-greeter/
 ```
 
-登录界面主题由 `programs.dms-greeter.configHome` 指定的用户目录提供；如果主题
-没有同步，确认 `/home/drinkto/.config/dms/settings.json` 存在并重启 greetd。
-`dank-greeter` input 固定在 flake 中，升级时按 `doc/WORKAROUNDS.md` WA-007 复查。
+登录界面的配置位于 `/var/lib/noctalia-greeter/greeter.toml`，同步的主题、壁纸、
+布局和最近会话位于同目录的 `sync.toml`。在 Noctalia 的
+**设置 → 锁屏 → Noctalia Greeter** 可以执行 **Sync Now**；当前已启用自动同步，
+修改壁纸、配色、主题模式或字体后会自动更新登录界面。`drinkto` 在
+`passwordlessSyncUsers` 中，因此同步不需要输入管理员密码。

@@ -1,5 +1,6 @@
 # Niri 桌面会话：可滚动平铺 Wayland 合成器。
-# 默认会话和 XWayland 依赖放在这里；显示管理器由 desktop/dms-greeter.nix 负责。
+# 默认会话和 XWayland 依赖放在这里；默认登录界面是 Noctalia Greeter，
+# 可选的 DMS Greeter 由 desktop/dms-greeter.nix 负责。
 {
   config,
   lib,
